@@ -1,0 +1,122 @@
+<div class="page-title">
+  <h1>Каталог товарів</h1>
+  <p class="muted">Пошук за назвою, описом, ціною та атрибутами товару</p>
+</div>
+
+<div class="catalog">
+  <aside class="card filters">
+    <form #searchForm="ngForm" (ngSubmit)="search()">
+      <label class="field">
+        <span class="field__label">Пошук</span>
+        <input type="search" name="q" [(ngModel)]="filter.q" placeholder="Назва, опис або характеристика" maxlength="100" />
+      </label>
+
+      <button type="button" class="link-button" (click)="showAdvanced = !showAdvanced">
+        {{ showAdvanced ? '− Сховати' : '+ Шукати окремо за назвою та описом' }}
+      </button>
+
+      @if (showAdvanced) {
+        <label class="field">
+          <span class="field__label">Назва містить</span>
+          <input type="text" name="name" [(ngModel)]="filter.name" maxlength="100" />
+        </label>
+        <label class="field">
+          <span class="field__label">Опис містить</span>
+          <input type="text" name="description" [(ngModel)]="filter.description" maxlength="200" />
+        </label>
+      }
+
+      <div class="field">
+        <span class="field__label">Ціна, ₴</span>
+        <div class="field-row">
+          <input type="number" name="minPrice" [(ngModel)]="filter.minPrice" min="0" step="1"
+                 [placeholder]="facets ? 'від ' + facets.price.min : 'від'" />
+          <input type="number" name="maxPrice" [(ngModel)]="filter.maxPrice" min="0" step="1"
+                 [placeholder]="facets ? 'до ' + facets.price.max : 'до'" />
+        </div>
+        @if (filter.minPrice !== null && filter.maxPrice !== null && filter.minPrice > filter.maxPrice) {
+          <span class="field__error">Мінімальна ціна більша за максимальну</span>
+        }
+      </div>
+
+      <label class="field">
+        <span class="field__label">Категорія</span>
+        <select name="category" [(ngModel)]="filter.category">
+          <option value="">Усі категорії</option>
+          @for (category of facets?.categories ?? []; track category.name) {
+            <option [value]="category.name">{{ category.name }} ({{ category.count }})</option>
+          }
+        </select>
+      </label>
+
+      @if (facets?.attributes?.length) {
+        <fieldset class="attributes">
+          <legend class="field__label">Атрибути</legend>
+          @for (attribute of facets?.attributes ?? []; track attribute.name) {
+            <label class="field field--compact">
+              <span class="field__label field__label--light">{{ attribute.name }}</span>
+              <select [name]="'attr-' + attribute.name" [(ngModel)]="attributeSelections[attribute.name]">
+                <option [ngValue]="undefined">Будь-яке</option>
+                @for (value of attribute.values; track value) {
+                  <option [ngValue]="value">{{ value }}</option>
+                }
+              </select>
+            </label>
+          }
+        </fieldset>
+      }
+
+      <label class="checkbox">
+        <input type="checkbox" name="inStock" [(ngModel)]="filter.inStock" />
+        Лише в наявності
+      </label>
+
+      <div class="actions actions--stretch">
+        <button type="submit" class="btn btn--primary">Знайти</button>
+        <button type="button" class="btn btn--ghost" (click)="reset()" [disabled]="!activeFiltersCount">Скинути</button>
+      </div>
+    </form>
+  </aside>
+
+  <section class="results">
+    <div class="toolbar">
+      <span class="muted">
+        @if (result) {
+          Знайдено товарів: <strong>{{ result.total }}</strong>
+          @if (activeFiltersCount) { · фільтрів: {{ activeFiltersCount }} }
+        }
+      </span>
+      <label class="toolbar__sort">
+        <span class="muted small">Сортування</span>
+        <select name="sort" [ngModel]="filter.sort" (ngModelChange)="filter.sort = $event; changeSort()">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (loading) {
+      <app-spinner text="Шукаємо товари…"></app-spinner>
+    } @else if (error) {
+      <div class="alert alert--error">
+        {{ error }}
+        <button type="button" class="btn btn--ghost btn--small" (click)="search()">Спробувати ще раз</button>
+      </div>
+    } @else if (result && result.items.length) {
+      <div class="grid">
+        @for (product of result.items; track product.id) {
+          <app-product-card [product]="product" (addToCart)="addToCart($event)"></app-product-card>
+        }
+      </div>
+      <app-pagination [page]="result.page" [pages]="result.pages" (pageChange)="changePage($event)"></app-pagination>
+    } @else {
+      <div class="empty-state">
+        <div class="empty-state__icon">🛒</div>
+        <h2>Нічого не знайдено</h2>
+        <p class="muted">Спробуйте змінити або скинути фільтри.</p>
+        <button type="button" class="btn btn--ghost" (click)="reset()">Скинути фільтри</button>
+      </div>
+    }
+  </section>
+</div>

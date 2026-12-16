@@ -1,0 +1,85 @@
+<a routerLink="/cabinet/orders" class="back-link">‹ Усі замовлення</a>
+
+@if (loading) {
+  <app-spinner></app-spinner>
+} @else if (error) {
+  <div class="alert alert--error">{{ error }}</div>
+} @else if (order) {
+  <div class="card__header">
+    <h1>Замовлення {{ order.orderNumber }}</h1>
+    <span class="status status--{{ order.status }}">{{ order.status | orderStatus }}</span>
+  </div>
+  <p class="muted">Оформлено {{ order.createdAt | date: 'dd.MM.yyyy HH:mm' }}</p>
+
+  <div class="card">
+    <h2>Товари</h2>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Товар</th>
+          <th class="num">Ціна</th>
+          <th class="num">Кількість</th>
+          <th class="num">Сума</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of order.items; track item.productId) {
+          <tr>
+            <td>
+              <a [routerLink]="['/products', item.productId]">{{ item.name }}</a>
+              <div class="muted small">{{ item.sku }}</div>
+            </td>
+            <td class="num">{{ item.price | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</td>
+            <td class="num">{{ item.quantity }}</td>
+            <td class="num">{{ item.subtotal | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="3" class="num">Разом</th>
+          <th class="num">{{ order.totalAmount | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="two-columns">
+    <div class="card">
+      <h2>Доставка</h2>
+      <dl class="details">
+        <dt>Отримувач</dt>
+        <dd>{{ order.customer.fullName }}</dd>
+        <dt>Телефон</dt>
+        <dd>{{ order.customer.phone || '—' }}</dd>
+        <dt>Адреса</dt>
+        <dd>{{ order.shippingAddress.city }}, {{ order.shippingAddress.street }} {{ order.shippingAddress.postalCode }}</dd>
+        @if (order.comment) {
+          <dt>Коментар</dt>
+          <dd>{{ order.comment }}</dd>
+        }
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>Історія статусів</h2>
+      <ol class="timeline">
+        @for (entry of order.statusHistory; track $index) {
+          <li>
+            <strong>{{ entry.status | orderStatus }}</strong>
+            <span class="muted small">{{ entry.changedAt | date: 'dd.MM.yyyy HH:mm' }}</span>
+            @if (entry.comment) { <div class="small">{{ entry.comment }}</div> }
+          </li>
+        }
+      </ol>
+    </div>
+  </div>
+
+  @if (order.status === 'new') {
+    <div class="actions">
+      <button type="button" class="btn btn--danger" [disabled]="cancelling" (click)="cancel()">
+        {{ cancelling ? 'Скасовуємо…' : 'Скасувати замовлення' }}
+      </button>
+    </div>
+  }
+}

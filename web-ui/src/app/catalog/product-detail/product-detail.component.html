@@ -1,0 +1,53 @@
+<a class="back-link" routerLink="/products">← До каталогу</a>
+
+@if (loading) {
+  <app-spinner></app-spinner>
+} @else if (error) {
+  <div class="alert alert--error">{{ error }}</div>
+} @else if (product) {
+  <article class="card product-detail">
+    <div class="product-detail__image">
+      <app-category-icon [category]="product.category" [large]="true"></app-category-icon>
+    </div>
+
+    <div class="product-detail__info">
+      <span class="muted small">{{ product.category }} · артикул {{ product.sku }}</span>
+      <h1>{{ product.name }}</h1>
+      <div class="price price--large">{{ product.price | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</div>
+
+      @if (product.inStock) {
+        <span class="stock stock--in">В наявності: {{ product.stock }} шт.</span>
+        <div class="buy-box">
+          <label class="field field--inline">
+            <span class="field__label">Кількість</span>
+            <input type="number" name="quantity" [(ngModel)]="quantity" min="1" [max]="maxQuantity" step="1" />
+          </label>
+          <button type="button" class="btn btn--primary" (click)="addToCart()">Додати до кошика</button>
+          <a class="btn btn--ghost" routerLink="/cart">Перейти до кошика</a>
+        </div>
+      } @else {
+        <span class="stock stock--out">Немає в наявності</span>
+      }
+
+      <h2>Опис</h2>
+      <p>{{ product.description }}</p>
+
+      <h2>Характеристики</h2>
+      <table class="table table--compact">
+        <tbody>
+          @for (attribute of product.attributes; track attribute.name) {
+            <tr>
+              <th scope="row">{{ attribute.name }}</th>
+              <td>
+                <a [routerLink]="['/products']" [queryParams]="{ attr: attribute.name + ':' + attribute.value }">
+                  {{ attribute.value }}
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="muted small">Натисніть на значення, щоб знайти товари з такою ж характеристикою.</p>
+    </div>
+  </article>
+}

@@ -1,0 +1,12 @@
+# Необов'язкова докеризація Web UI (за шаблоном ЛР №4).
+# Браузер звертається до API Gateway на http://localhost:8080/api, тому спільна мережа не потрібна.
+name: web-ui
+
+services:
+  angular-app:
+    container_name: web-ui-app
+    image: shop/web-ui
+    build: .
+    ports:
+      - "4200:80"
+    restart: unless-stopped

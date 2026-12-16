@@ -1,0 +1,59 @@
+<h1>Безпека</h1>
+
+<form class="card" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+  <h2>Зміна пароля</h2>
+  <label class="field">
+    <span class="field__label">Поточний пароль</span>
+    <input type="password" formControlName="currentPassword" autocomplete="current-password" />
+    @if (isInvalid('currentPassword')) { <span class="field__error">Вкажіть поточний пароль</span> }
+  </label>
+  <div class="field-row">
+    <label class="field">
+      <span class="field__label">Новий пароль</span>
+      <input type="password" formControlName="newPassword" autocomplete="new-password" />
+      @if (isInvalid('newPassword')) { <span class="field__error">8–128 символів, літера та цифра</span> }
+    </label>
+    <label class="field">
+      <span class="field__label">Повторіть новий пароль</span>
+      <input type="password" formControlName="confirmPassword" autocomplete="new-password" />
+      @if (isInvalid('confirmPassword')) {
+        <span class="field__error">Повторіть новий пароль</span>
+      } @else if (passwordsMismatch) {
+        <span class="field__error">Паролі не збігаються</span>
+      }
+    </label>
+  </div>
+
+  @if (passwordError) {
+    <div class="alert alert--error">{{ passwordError }}</div>
+  }
+
+  <div class="actions">
+    <button type="submit" class="btn btn--primary" [disabled]="changing">
+      {{ changing ? 'Змінюємо…' : 'Змінити пароль' }}
+    </button>
+  </div>
+</form>
+
+<section class="card card--danger">
+  <h2>Видалення особистих даних</h2>
+  <p>
+    Обліковий запис і всі особисті дані буде <strong>повністю видалено</strong>.
+    Нові замовлення буде скасовано, а історія замовлень стане недоступною (м'яке видалення).
+    Цю дію неможливо скасувати.
+  </p>
+  <label class="field">
+    <span class="field__label">Для підтвердження введіть <strong>{{ deleteConfirmation }}</strong></span>
+    <input type="text" [formControl]="confirmControl" autocomplete="off" />
+  </label>
+
+  @if (deleteError) {
+    <div class="alert alert--error">{{ deleteError }}</div>
+  }
+
+  <div class="actions">
+    <button type="button" class="btn btn--danger" [disabled]="!canDelete" (click)="deleteAccount()">
+      {{ deleting ? 'Видаляємо…' : 'Видалити обліковий запис' }}
+    </button>
+  </div>
+</section>

@@ -1,0 +1,49 @@
+<div class="card__header">
+  <h1>Мої замовлення</h1>
+  <label class="field field--inline">
+    <span class="field__label">Статус</span>
+    <select [ngModel]="status" (ngModelChange)="changeStatus($event)">
+      <option value="">Усі</option>
+      @for (item of statuses; track item) {
+        <option [value]="item">{{ item | orderStatus }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (loading) {
+  <app-spinner text="Завантаження замовлень…"></app-spinner>
+} @else if (error) {
+  <div class="alert alert--error">
+    {{ error }}
+    <button type="button" class="link-button" (click)="load()">Повторити</button>
+  </div>
+} @else if (orders.length) {
+  <p class="muted small">Знайдено: {{ total }}</p>
+  <div class="orders">
+    @for (order of orders; track order.id) {
+      <a class="card order-card" [routerLink]="[order.id]">
+        <div class="order-card__head">
+          <strong>{{ order.orderNumber }}</strong>
+          <span class="status status--{{ order.status }}">{{ order.status | orderStatus }}</span>
+        </div>
+        <div class="muted small">{{ order.createdAt | date: 'dd.MM.yyyy HH:mm' }}</div>
+        <div class="order-card__items">
+          @for (item of order.items; track item.productId) {
+            <span class="chip">{{ item.name }} × {{ item.quantity }}</span>
+          }
+        </div>
+        <div class="order-card__total">
+          {{ order.itemsCount }} шт. · <strong>{{ order.totalAmount | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</strong>
+        </div>
+      </a>
+    }
+  </div>
+  <app-pagination [page]="page" [pages]="pages" (pageChange)="changePage($event)"></app-pagination>
+} @else {
+  <div class="empty-state">
+    <div class="empty-state__icon">📦</div>
+    <h2>{{ status ? 'Немає замовлень з таким статусом' : 'Замовлень ще немає' }}</h2>
+    <a class="btn btn--primary" routerLink="/products">До каталогу</a>
+  </div>
+}

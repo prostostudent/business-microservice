@@ -1,0 +1,63 @@
+<h1>Особисті дані</h1>
+
+@if (loading) {
+  <app-spinner></app-spinner>
+} @else {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="field-row">
+      <label class="field">
+        <span class="field__label">Ім'я *</span>
+        <input type="text" formControlName="firstName" autocomplete="given-name" />
+        @if (isInvalid('firstName')) { <span class="field__error">Лише літери, апостроф, дефіс (до 64)</span> }
+      </label>
+      <label class="field">
+        <span class="field__label">Прізвище *</span>
+        <input type="text" formControlName="lastName" autocomplete="family-name" />
+        @if (isInvalid('lastName')) { <span class="field__error">Лише літери, апостроф, дефіс (до 64)</span> }
+      </label>
+    </div>
+
+    <div class="field-row">
+      <label class="field">
+        <span class="field__label">Email *</span>
+        <input type="email" formControlName="email" autocomplete="email" />
+        @if (isInvalid('email')) { <span class="field__error">Некоректний email</span> }
+      </label>
+      <label class="field">
+        <span class="field__label">Телефон</span>
+        <input type="tel" formControlName="phone" placeholder="+380…" autocomplete="tel" />
+        @if (isInvalid('phone')) { <span class="field__error">Некоректний номер</span> }
+      </label>
+    </div>
+
+    <fieldset class="fieldset" formGroupName="address">
+      <legend>Адреса доставки за замовчуванням</legend>
+      <div class="field-row">
+        <label class="field">
+          <span class="field__label">Місто</span>
+          <input type="text" formControlName="city" autocomplete="address-level2" />
+        </label>
+        <label class="field field--compact">
+          <span class="field__label">Індекс</span>
+          <input type="text" formControlName="postalCode" maxlength="5" autocomplete="postal-code" />
+          @if (isInvalid('address.postalCode')) { <span class="field__error">5 цифр</span> }
+        </label>
+      </div>
+      <label class="field">
+        <span class="field__label">Вулиця, будинок, квартира</span>
+        <input type="text" formControlName="street" autocomplete="street-address" />
+      </label>
+    </fieldset>
+
+    @if (error) {
+      <div class="alert alert--error">{{ error }}</div>
+    }
+
+    <div class="actions">
+      <button type="submit" class="btn btn--primary" [disabled]="saving || form.pristine">
+        {{ saving ? 'Зберігаємо…' : 'Зберегти зміни' }}
+      </button>
+      <button type="button" class="btn btn--ghost" [disabled]="saving || form.pristine" (click)="reset()">Скасувати</button>
+    </div>
+  </form>
+}

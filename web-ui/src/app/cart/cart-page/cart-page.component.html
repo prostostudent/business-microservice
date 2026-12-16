@@ -1,0 +1,105 @@
+<div class="page-title">
+  <h1>Кошик</h1>
+</div>
+
+@if (items$ | async; as items) {
+  @if (items.length) {
+    <div class="checkout">
+      <section class="card">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Товар</th>
+              <th class="num">Ціна</th>
+              <th class="num">Кількість</th>
+              <th class="num">Сума</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.productId) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/products', item.productId]">{{ item.name }}</a>
+                  <div class="muted small">{{ item.category }} · {{ item.sku }}</div>
+                </td>
+                <td class="num">{{ item.price | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</td>
+                <td class="num">
+                  <input class="qty" type="number" min="1" [max]="item.stock" [value]="item.quantity"
+                         (change)="changeQuantity(item, $any($event.target).value)" [attr.aria-label]="'Кількість ' + item.name" />
+                </td>
+                <td class="num">{{ item.price * item.quantity | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</td>
+                <td class="num">
+                  <button type="button" class="btn btn--ghost btn--small" (click)="remove(item)" title="Видалити">✕</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="3" class="num">Разом</th>
+              <th class="num">{{ total$ | async | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</th>
+              <th></th>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Оформлення замовлення</h2>
+
+        @if (!isAuthenticated) {
+          <p class="muted">Щоб оформити замовлення, увійдіть або зареєструйтеся.</p>
+          <div class="actions">
+            <a class="btn btn--primary" routerLink="/login" [queryParams]="{ returnUrl: '/cart' }">Увійти</a>
+            <a class="btn btn--ghost" routerLink="/register">Реєстрація</a>
+          </div>
+        } @else {
+          <form [formGroup]="checkoutForm" (ngSubmit)="placeOrder()" novalidate>
+            <label class="field">
+              <span class="field__label">Місто *</span>
+              <input type="text" formControlName="city" />
+              @if (isInvalid('city')) { <span class="field__error">Вкажіть місто</span> }
+            </label>
+            <label class="field">
+              <span class="field__label">Вулиця, будинок, квартира *</span>
+              <input type="text" formControlName="street" />
+              @if (isInvalid('street')) { <span class="field__error">Вкажіть адресу</span> }
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span class="field__label">Індекс</span>
+                <input type="text" formControlName="postalCode" maxlength="5" />
+                @if (isInvalid('postalCode')) { <span class="field__error">5 цифр</span> }
+              </label>
+              <label class="field">
+                <span class="field__label">Телефон</span>
+                <input type="tel" formControlName="contactPhone" placeholder="+380…" />
+                @if (isInvalid('contactPhone')) { <span class="field__error">Некоректний номер</span> }
+              </label>
+            </div>
+            <label class="field">
+              <span class="field__label">Коментар</span>
+              <textarea formControlName="comment" rows="2" maxlength="500"></textarea>
+            </label>
+
+            @if (error) {
+              <div class="alert alert--error">{{ error }}</div>
+            }
+
+            <button type="submit" class="btn btn--primary btn--block" [disabled]="submitting">
+              {{ submitting ? 'Оформлюємо…' : 'Підтвердити замовлення' }}
+            </button>
+          </form>
+        }
+      </section>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <div class="empty-state__icon">🛒</div>
+      <h2>Кошик порожній</h2>
+      <p class="muted">Додайте товари з каталогу.</p>
+      <a class="btn btn--primary" routerLink="/products">До каталогу</a>
+    </div>
+  }
+}
