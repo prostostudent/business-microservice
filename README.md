@@ -12,7 +12,9 @@
 | `user-microservice/` | ЛР №1 | Покупець: реєстрація, вхід (JWT), особисті дані |
 | `order-microservice/` | ЛР №2 | Замовлення товару: пошук товарів, замовлення, soft delete |
 | `messaging-queue-service/` | ЛР №2 | RabbitMQ для обміну повідомленнями між сервісами |
+| `api-gateway/` | ЛР №3 | Єдина точка входу `/api`, проксування та агрегація |
+| `postman/` | — | Колекція Postman `MWP-Labs` з тестами всіх методів API |
 | `docs/` | — | Звіти до лабораторних робіт |
 | `scripts/` | — | Запуск/зупинка всіх сервісів у Docker |
 
-Деталі — у `docs/LR1.md`, `docs/LR2.md` та README кожного сервісу.
+Деталі — у `docs/LR1.md` … `docs/LR3.md` та README кожного сервісу.

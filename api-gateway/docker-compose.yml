@@ -1,0 +1,40 @@
+# API Gateway — єдина точка входу для Web UI.
+# Перед запуском: docker network create shop-network (або scripts/start-all.ps1)
+# Власної БД шлюз не має; мікросервіси доступні за іменами контейнерів у мережі shop-network.
+name: api-gateway
+
+services:
+  node-app:
+    build:
+      context: .
+      dockerfile: ./docker/node/Dockerfile
+      args:
+        NODE_DOCKER_PORT: ${API_PORT}
+    image: shop/api-gateway
+    container_name: api-gateway
+    restart: on-failure
+    env_file: .env
+    ports:
+      - "${NODE_LOCAL_PORT}:${API_PORT}"
+    environment:
+      - USER_SERVICE_API_URL=${USER_SERVICE_API_URL}
+      - BUSINESS_SERVICE_API_URL=${BUSINESS_SERVICE_API_URL}
+    volumes:
+      - .:/home/node/app
+      - node_modules:/home/node/app/node_modules
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${API_PORT}/api > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - shop-network
+
+volumes:
+  node_modules:
+
+networks:
+  shop-network:
+    name: shop-network
+    external: true

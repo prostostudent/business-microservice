@@ -1,0 +1,2878 @@
+{
+	"info": {
+		"_postman_id": "14768500-6f80-42a2-9512-53593f774061",
+		"name": "MWP-Labs",
+		"description": "Онлайн-магазин (варіант 4): тести API User microservice, Business microservice та API Gateway. Запуск: Postman Runner або `npx newman run MWP-Labs.postman_collection.json`.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "User microservice",
+			"description": "Користувацький мікросервіс (Покупець), прямі запити на http://localhost:8081",
+			"item": [
+				{
+					"name": "Health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Service is user-service and DB is up', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.service).to.eql('user-service');",
+									"    pm.expect(json.database).to.eql('up');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{userServiceUrl}}/",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": []
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Register customer",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('um_email', 'um.' + Date.now() + '@example.com');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Customer created without password data', function () {",
+									"    const customer = pm.response.json().customer;",
+									"    pm.expect(customer.email).to.eql(pm.collectionVariables.get('um_email'));",
+									"    pm.expect(customer.firstName).to.eql('Олена');",
+									"    pm.expect(customer).to.not.have.property('passwordHash');",
+									"    pm.expect(customer).to.not.have.property('password');",
+									"    pm.collectionVariables.set('um_customerId', customer.id);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/register",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{um_email}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Олена\",\n  \"lastName\": \"Коваленко\",\n  \"phone\": \"+380671234567\",\n  \"address\": {\n    \"city\": \"Львів\",\n    \"street\": \"вул. Степана Бандери, 12\",\n    \"postalCode\": \"79013\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Register — duplicate email (409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/register",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{um_email}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Олена\",\n  \"lastName\": \"Коваленко\",\n  \"phone\": \"+380671234567\",\n  \"address\": {\n    \"city\": \"Львів\",\n    \"street\": \"вул. Степана Бандери, 12\",\n    \"postalCode\": \"79013\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Register — invalid data (422)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 422', function () {",
+									"    pm.response.to.have.status(422);",
+									"});",
+									"pm.test('Validation errors for email, password and firstName', function () {",
+									"    const fields = pm.response.json().errors.map(e => e.field);",
+									"    pm.expect(fields).to.include.members(['email', 'password', 'firstName']);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/register",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"123\",\n  \"firstName\": \"\",\n  \"lastName\": \"Коваленко\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Returns JWT and refresh token', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.tokenType).to.eql('Bearer');",
+									"    pm.expect(json.accessToken.split('.')).to.have.lengthOf(3);",
+									"    pm.expect(json.refreshToken).to.be.a('string').and.not.empty;",
+									"    pm.expect(json.expiresIn).to.be.above(0);",
+									"    pm.expect(json.customer.email).to.eql(pm.collectionVariables.get('um_email'));",
+									"    pm.collectionVariables.set('um_accessToken', json.accessToken);",
+									"    pm.collectionVariables.set('um_refreshToken', json.refreshToken);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/login",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{um_email}}\",\n  \"password\": \"{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login — wrong password (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/login",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{um_email}}\",\n  \"password\": \"WrongPass999\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Profile of the logged in customer', function () {",
+									"    const customer = pm.response.json().customer;",
+									"    pm.expect(customer.id).to.eql(pm.collectionVariables.get('um_customerId'));",
+									"    pm.expect(customer.address.city).to.eql('Львів');",
+									"    pm.expect(customer.stats).to.have.property('ordersCount');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{um_accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get profile — no token (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Personal data updated', function () {",
+									"    const customer = pm.response.json().customer;",
+									"    pm.expect(customer.firstName).to.eql('Олена-Марія');",
+									"    pm.expect(customer.phone).to.eql('+380501112233');",
+									"    pm.expect(customer.address.city).to.eql('Київ');",
+									"    pm.expect(customer.lastName).to.eql('Коваленко');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{um_accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Олена-Марія\",\n  \"phone\": \"+380501112233\",\n  \"address\": {\n    \"city\": \"Київ\",\n    \"street\": \"вул. Хрещатик, 1\",\n    \"postalCode\": \"01001\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update profile — invalid phone (422)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 422', function () {",
+									"    pm.response.to.have.status(422);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{um_accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"phone\": \"abc\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('New token pair issued (rotation)', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.accessToken.split('.')).to.have.lengthOf(3);",
+									"    pm.expect(json.refreshToken).to.not.eql(pm.collectionVariables.get('um_refreshToken'));",
+									"    pm.collectionVariables.set('um_oldRefreshToken', pm.collectionVariables.get('um_refreshToken'));",
+									"    pm.collectionVariables.set('um_accessToken', json.accessToken);",
+									"    pm.collectionVariables.set('um_refreshToken', json.refreshToken);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/refresh",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refreshToken\": \"{{um_refreshToken}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh token — reused old token (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/refresh",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refreshToken\": \"{{um_oldRefreshToken}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{um_accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me/password",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me",
+								"password"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change password — wrong current (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{um_accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me/password",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me",
+								"password"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"currentPassword\": \"Wrong1234\",\n  \"newPassword\": \"Another123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login — with new password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Tokens saved', function () {",
+									"    const json = pm.response.json();",
+									"    pm.collectionVariables.set('um_accessToken', json.accessToken);",
+									"    pm.collectionVariables.set('um_refreshToken', json.refreshToken);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/login",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{um_email}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Logout",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/logout",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refreshToken\": \"{{um_refreshToken}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh token — after logout (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/refresh",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refreshToken\": \"{{um_refreshToken}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete account (hard delete)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Deletion confirmed', function () {",
+									"    pm.expect(pm.response.json().message).to.include('видалено');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{um_accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get profile — after delete (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{um_accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login — after delete (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/login",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{um_email}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Business microservice",
+			"description": "Бізнес мікросервіс (Замовлення товару), прямі запити на http://localhost:8082. JWT отримується у User microservice.",
+			"item": [
+				{
+					"name": "Health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Service is order-service and DB is up', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.service).to.eql('order-service');",
+									"    pm.expect(json.database).to.eql('up');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": []
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup — register customer (User microservice)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('bm_email', 'bm.' + Date.now() + '@example.com');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/register",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{bm_email}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Олена\",\n  \"lastName\": \"Коваленко\",\n  \"phone\": \"+380671234567\",\n  \"address\": {\n    \"city\": \"Львів\",\n    \"street\": \"вул. Степана Бандери, 12\",\n    \"postalCode\": \"79013\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup — login (User microservice)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Token saved', function () {",
+									"    pm.collectionVariables.set('bm_token', pm.response.json().accessToken);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/login",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{bm_email}}\",\n  \"password\": \"{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search products — all",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Paginated list of products', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.items).to.be.an('array').that.is.not.empty;",
+									"    pm.expect(json.total).to.be.at.least(json.items.length);",
+									"    pm.expect(json.page).to.eql(1);",
+									"    pm.expect(json.items[0]).to.include.keys('id', 'name', 'price', 'description', 'attributes', 'stock');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search products — by name",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Every name contains \"nova x5\"', function () {",
+									"    const items = pm.response.json().items;",
+									"    pm.expect(items.length).to.be.above(0);",
+									"    items.forEach(function (p) { pm.expect(p.name.toLowerCase().includes('nova x5')).to.be.true; });",
+									"});",
+									"pm.test('Save product for ordering', function () {",
+									"    const product = pm.response.json().items.find(p => p.stock >= 3);",
+									"    pm.expect(product).to.not.be.undefined;",
+									"    pm.collectionVariables.set('bm_productId', product.id);",
+									"    pm.collectionVariables.set('bm_productPrice', product.price);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products?name=nova x5",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "name",
+									"value": "nova x5"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search products — by price range",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Every price is within 1000..5000', function () {",
+									"    const items = pm.response.json().items;",
+									"    pm.expect(items.length).to.be.above(0);",
+									"    items.forEach(function (p) { pm.expect(p.price >= 1000 && p.price <= 5000).to.be.true; });",
+									"});",
+									"pm.test('Sorted by price ascending', function () {",
+									"    const prices = pm.response.json().items.map(p => p.price);",
+									"    pm.expect(prices).to.eql([...prices].sort((a, b) => a - b));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products?minPrice=1000&maxPrice=5000&sort=price_asc",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "minPrice",
+									"value": "1000"
+								},
+								{
+									"key": "maxPrice",
+									"value": "5000"
+								},
+								{
+									"key": "sort",
+									"value": "price_asc"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search products — by description",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Every description contains the phrase', function () {",
+									"    const items = pm.response.json().items;",
+									"    pm.expect(items.length).to.be.above(0);",
+									"    items.forEach(function (p) { pm.expect(p.description.toLowerCase().includes('шумозаглушенням')).to.be.true; });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products?description=шумозаглушенням",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "description",
+									"value": "шумозаглушенням"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search products — by attributes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Every product is black and made by Nova', function () {",
+									"    const items = pm.response.json().items;",
+									"    pm.expect(items.length).to.be.above(0);",
+									"    items.forEach(function (p) { pm.expect(p.attributes.some(a => a.name === 'Колір' && a.value === 'Чорний') && p.attributes.some(a => a.name === 'Бренд' && a.value === 'Nova')).to.be.true; });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products?attr=Колір:Чорний&attr=Бренд:Nova",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "attr",
+									"value": "Колір:Чорний"
+								},
+								{
+									"key": "attr",
+									"value": "Бренд:Nova"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search products — general query + in stock",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Match in name, description or attributes and in stock', function () {",
+									"    const items = pm.response.json().items;",
+									"    pm.expect(items.length).to.be.above(0);",
+									"    items.forEach(function (p) { pm.expect(p.stock > 0 && (p.name + ' ' + p.description + ' ' + p.attributes.map(a => a.value).join(' ')).toLowerCase().includes('bluetooth')).to.be.true; });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products?q=bluetooth&inStock=true",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "bluetooth"
+								},
+								{
+									"key": "inStock",
+									"value": "true"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search products — invalid params (422)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 422', function () {",
+									"    pm.response.to.have.status(422);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products?minPrice=-1&sort=unknown",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "minPrice",
+									"value": "-1"
+								},
+								{
+									"key": "sort",
+									"value": "unknown"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Product facets",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Categories, attributes and price range', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.categories).to.be.an('array').that.is.not.empty;",
+									"    pm.expect(json.attributes.map(a => a.name)).to.include('Колір');",
+									"    pm.expect(json.price.min).to.be.at.most(json.price.max);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products/facets",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products",
+								"facets"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get product by id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Requested product returned', function () {",
+									"    pm.expect(pm.response.json().product.id).to.eql(pm.collectionVariables.get('bm_productId'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products/{{bm_productId}}",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products",
+								"{{bm_productId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get product — not found (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products/000000000000000000000000",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products",
+								"000000000000000000000000"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create order — no token (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{bm_productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Order created with server-side total', function () {",
+									"    const order = pm.response.json().order;",
+									"    const price = Number(pm.collectionVariables.get('bm_productPrice'));",
+									"    pm.expect(order.status).to.eql('new');",
+									"    pm.expect(order.items).to.have.lengthOf(1);",
+									"    pm.expect(order.totalAmount).to.eql(Math.round(price * 2 * 100) / 100);",
+									"    pm.expect(order.orderNumber).to.match(/^ORD-\\d{8}-[A-Z0-9]{6}$/);",
+									"    pm.collectionVariables.set('bm_orderId', order.id);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{bm_productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"city\": \"Львів\",\n    \"street\": \"вул. Степана Бандери, 12\",\n    \"postalCode\": \"79013\"\n  },\n  \"contactPhone\": \"+380671234567\",\n  \"comment\": \"Подзвоніть перед доставкою\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create order — insufficient stock (409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{bm_productId}}\",\n      \"quantity\": 100\n    }\n  ],\n  \"shippingAddress\": {\n    \"city\": \"Львів\",\n    \"street\": \"вул. Степана Бандери, 12\",\n    \"postalCode\": \"79013\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create order — invalid body (422)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 422', function () {",
+									"    pm.response.to.have.status(422);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List my orders",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Created order is in the list', function () {",
+									"    const ids = pm.response.json().items.map(o => o.id);",
+									"    pm.expect(ids).to.include(pm.collectionVariables.get('bm_orderId'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get order by id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Order details', function () {",
+									"    const order = pm.response.json().order;",
+									"    pm.expect(order.id).to.eql(pm.collectionVariables.get('bm_orderId'));",
+									"    pm.expect(order.shippingAddress.city).to.eql('Львів');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders/{{bm_orderId}}",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders",
+								"{{bm_orderId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Order cancelled', function () {",
+									"    pm.expect(pm.response.json().order.status).to.eql('cancelled');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders/{{bm_orderId}}/cancel",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders",
+								"{{bm_orderId}}",
+								"cancel"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel order — already cancelled (409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders/{{bm_orderId}}/cancel",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders",
+								"{{bm_orderId}}",
+								"cancel"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create second order (for soft delete)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{bm_productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"shippingAddress\": {\n    \"city\": \"Львів\",\n    \"street\": \"вул. Степана Бандери, 12\",\n    \"postalCode\": \"79013\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup — delete customer (User microservice)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Orders after customer deletion (401, soft delete)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Подія обробляється асинхронно через RabbitMQ — даємо їй час",
+									"setTimeout(function () {}, 3000);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('Customer marked as deleted in Business microservice', function () {",
+									"    pm.expect(pm.response.json().message).to.include('видалено');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bm_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"description": "Після події customer.deleted замовлення покупця позначаються isDeleted=true (soft delete), а запити з його токеном відхиляються."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "API Gateway",
+			"description": "Повний сценарій покупця через API Gateway (http://localhost:8080/api) — так працює Web UI.",
+			"item": [
+				{
+					"name": "Gateway info",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Routes are described', function () {",
+									"    pm.expect(pm.response.json().routes).to.have.property('/api/orders/*');",
+									"    pm.expect(pm.response.headers.get('X-Request-Id')).to.be.a('string');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gatewayUrl}}",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": []
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Health (aggregated)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('All microservices are up', function () {",
+									"    const services = pm.response.json().services;",
+									"    pm.expect(services['user-service'].status).to.eql('up');",
+									"    pm.expect(services['order-service'].status).to.eql('up');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gatewayUrl}}/health",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"health"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Register customer",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('gw_email', 'gw.' + Date.now() + '@example.com');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/auth/register",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{gw_email}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Олена\",\n  \"lastName\": \"Коваленко\",\n  \"phone\": \"+380671234567\",\n  \"address\": {\n    \"city\": \"Львів\",\n    \"street\": \"вул. Степана Бандери, 12\",\n    \"postalCode\": \"79013\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Tokens saved', function () {",
+									"    const json = pm.response.json();",
+									"    pm.collectionVariables.set('gw_token', json.accessToken);",
+									"    pm.collectionVariables.set('gw_refreshToken', json.refreshToken);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/auth/login",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{gw_email}}\",\n  \"password\": \"{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Own profile', function () {",
+									"    pm.expect(pm.response.json().customer.email).to.eql(pm.collectionVariables.get('gw_email'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/customers/me",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Last name updated', function () {",
+									"    pm.expect(pm.response.json().customer.lastName).to.eql('Шевченко');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/customers/me",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"lastName\": \"Шевченко\",\n  \"address\": {\n    \"city\": \"Київ\",\n    \"street\": \"вул. Хрещатик, 1\",\n    \"postalCode\": \"01001\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Sorted by price descending', function () {",
+									"    const items = pm.response.json().items;",
+									"    pm.expect(items).to.not.be.empty;",
+									"    const prices = items.map(p => p.price);",
+									"    pm.expect(prices).to.eql([...prices].sort((a, b) => b - a));",
+									"    pm.collectionVariables.set('gw_productId', items[0].id);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gatewayUrl}}/products?q=навушники&sort=price_desc&inStock=true",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "навушники"
+								},
+								{
+									"key": "sort",
+									"value": "price_desc"
+								},
+								{
+									"key": "inStock",
+									"value": "true"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Product facets",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gatewayUrl}}/products/facets",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"products",
+								"facets"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get product",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gatewayUrl}}/products/{{gw_productId}}",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"products",
+								"{{gw_productId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create order (address from profile)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Подія обробляється асинхронно через RabbitMQ — даємо їй час",
+									"setTimeout(function () {}, 1500);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Shipping address taken from profile', function () {",
+									"    const order = pm.response.json().order;",
+									"    pm.expect(['Київ', 'Львів']).to.include(order.shippingAddress.city);",
+									"    pm.collectionVariables.set('gw_orderId', order.id);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/orders",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"description": "Адресу не передано — сервіс замовлень бере її з локальної копії профілю, отриманої через RabbitMQ.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{gw_productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"comment\": \"Замовлення через API Gateway\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List orders",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Order is listed', function () {",
+									"    pm.expect(pm.response.json().items.map(o => o.id)).to.include(pm.collectionVariables.get('gw_orderId'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/orders?status=new",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"orders"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "new"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/orders/{{gw_orderId}}",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"orders",
+								"{{gw_orderId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cabinet (profile + orders aggregation)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Подія обробляється асинхронно через RabbitMQ — даємо їй час",
+									"setTimeout(function () {}, 1500);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Profile and recent orders in one response', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.customer.email).to.eql(pm.collectionVariables.get('gw_email'));",
+									"    pm.expect(json.recentOrders.map(o => o.id)).to.include(pm.collectionVariables.get('gw_orderId'));",
+									"    pm.expect(json.warnings).to.be.empty;",
+									"});",
+									"pm.test('Purchase stats updated via RabbitMQ (order.created)', function () {",
+									"    pm.expect(pm.response.json().customer.stats.ordersCount).to.eql(1);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/cabinet",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"cabinet"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/orders/{{gw_orderId}}/cancel",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"orders",
+								"{{gw_orderId}}",
+								"cancel"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('New tokens saved', function () {",
+									"    const json = pm.response.json();",
+									"    pm.collectionVariables.set('gw_token', json.accessToken);",
+									"    pm.collectionVariables.set('gw_refreshToken', json.refreshToken);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/auth/refresh",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refreshToken\": \"{{gw_refreshToken}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/customers/me/password",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"customers",
+								"me",
+								"password"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Logout",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/auth/logout",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refreshToken\": \"{{gw_refreshToken}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete account",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gw_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/customers/me",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login — after delete (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{gatewayUrl}}/auth/login",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{gw_email}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Unknown route (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gatewayUrl}}/unknown",
+							"host": [
+								"{{gatewayUrl}}"
+							],
+							"path": [
+								"unknown"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "userServiceUrl",
+			"value": "http://localhost:8081",
+			"type": "string"
+		},
+		{
+			"key": "businessServiceUrl",
+			"value": "http://localhost:8082",
+			"type": "string"
+		},
+		{
+			"key": "gatewayUrl",
+			"value": "http://localhost:8080/api",
+			"type": "string"
+		},
+		{
+			"key": "password",
+			"value": "Secret123",
+			"type": "string"
+		},
+		{
+			"key": "newPassword",
+			"value": "NewSecret456",
+			"type": "string"
+		}
+	]
+}
