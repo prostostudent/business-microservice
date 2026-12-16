@@ -6,9 +6,15 @@ $root = Split-Path -Parent $PSScriptRoot
 
 & (Join-Path $PSScriptRoot 'setup-env.ps1')
 
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+  throw 'Docker не знайдено. Встановіть і запустіть Docker Desktop.'
+}
+
 # Спільна мережа для всіх мікросервісів
-docker network inspect shop-network *> $null
-if ($LASTEXITCODE -ne 0) {
+# (без перенаправлення stderr: у Windows PowerShell 5.1 воно з ErrorActionPreference=Stop перериває скрипт)
+$network = docker network ls --filter 'name=^shop-network$' --format '{{.Name}}'
+if ($LASTEXITCODE -ne 0) { throw 'Docker не відповідає. Переконайтеся, що Docker Desktop запущено.' }
+if (-not $network) {
   docker network create shop-network | Out-Null
   Write-Host '[ok]   network shop-network created'
 }
