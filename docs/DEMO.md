@@ -9,9 +9,12 @@
 
 ## Підготовка (один раз)
 
+Відкрийте **новий** термінал PowerShell (після встановлення Docker Desktop), перейдіть у корінь репозиторію:
+
 ```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # дозволити .ps1 лише в цьому вікні
 .\scripts\setup-env.ps1                 # .env для всіх сервісів, спільний JWT_SECRET_KEY
-docker network create shop-network      # спільна мережа контейнерів
+docker network create shop-network      # спільна мережа (якщо вже існує — помилку можна ігнорувати)
 ```
 
 ---
@@ -125,8 +128,8 @@ cd web-ui; npm install; npm start        # http://localhost:4200
 ## Уся система одразу
 
 ```powershell
-.\scripts\start-all.ps1                   # RabbitMQ → User → Business → Gateway
+.\scripts\start-all.cmd                   # RabbitMQ → User → Business → Gateway
 npx newman run postman/MWP-Labs.postman_collection.json
 cd web-ui; npm start                       # окремий термінал
-.\scripts\stop-all.ps1                    # зупинка; -Volumes — разом із даними
+.\scripts\stop-all.cmd                    # зупинка; -Volumes — разом із даними
 ```

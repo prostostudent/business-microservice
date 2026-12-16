@@ -16,7 +16,7 @@ MWP-Labs
 
 ## Запуск
 
-1. Запустіть сервіси: `./scripts/start-all.ps1` (або `start-all.sh`).
+1. Запустіть сервіси: `.\scripts\start-all.cmd` (або `start-all.sh`).
 2. Postman → Import → `MWP-Labs.postman_collection.json` → Run collection.
 
 Або з командного рядка (Newman):

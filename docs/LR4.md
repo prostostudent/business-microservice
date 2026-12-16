@@ -48,7 +48,7 @@
 Відповідно до завдання фронтенд запускається стандартним сервером Angular:
 
 ```powershell
-.\scripts\start-all.ps1        # бекенд у Docker
+.\scripts\start-all.cmd        # бекенд у Docker
 cd web-ui
 npm install
 npm start                      # ng serve --host 0.0.0.0 → http://localhost:4200

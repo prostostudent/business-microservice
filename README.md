@@ -46,7 +46,7 @@
 Потрібні Docker Desktop (з Docker Compose) і Node.js ≥ 24.
 
 ```powershell
-.\scripts\start-all.ps1     # створює .env, мережу shop-network і запускає RabbitMQ, сервіси та шлюз
+.\scripts\start-all.cmd     # створює .env, мережу shop-network і запускає RabbitMQ, сервіси та шлюз
 cd web-ui
 npm install
 npm start                   # http://localhost:4200
@@ -60,7 +60,14 @@ npm start                   # http://localhost:4200
 | http://localhost:8082 | Business microservice |
 | http://localhost:15672 | RabbitMQ Management (логін і пароль — у `messaging-queue-service/.env`) |
 
-Зупинка: `.\scripts\stop-all.ps1` (з `-Volumes` — разом із даними). Для Linux/macOS є відповідні `.sh`-скрипти.
+Зупинка: `.\scripts\stop-all.cmd` (з `-Volumes` — разом із даними). Для Linux/macOS є відповідні `.sh`-скрипти.
+
+Обгортки `.cmd` запускають `start-all.ps1` / `stop-all.ps1` з `-ExecutionPolicy Bypass` лише для одного процесу
+PowerShell, тож працюють і тоді, коли у Windows PowerShell вимкнено виконання скриптів
+(«running scripts is disabled on this system»); системні налаштування не змінюються.
+Якщо скрипти дозволено (або у PowerShell 7), `.ps1` можна запускати напряму.
+Термінал, відкритий до встановлення Docker Desktop, не знає команди `docker` — відкрийте новий
+(скрипти запуску знаходять `docker.exe` самі).
 
 Тестування API: імпортуйте `postman/MWP-Labs.postman_collection.json` у Postman (див. `postman/README.md`).
 

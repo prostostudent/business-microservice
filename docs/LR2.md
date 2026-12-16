@@ -64,7 +64,7 @@
 ## Запуск
 
 ```bash
-./scripts/start-all.ps1      # або ./scripts/start-all.sh
+.\scripts\start-all.cmd      # або ./scripts/start-all.sh
 ```
 
 або вручну в порядку: `messaging-queue-service` → `user-microservice` → `order-microservice`.

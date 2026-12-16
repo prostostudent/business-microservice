@@ -1,13 +1,20 @@
 ﻿# Запускає всі бекенд-сервіси в Docker у правильному порядку.
-# Використання: .\scripts\start-all.ps1   (з параметром -Prod — продакшн-образи)
+# Використання: .\scripts\start-all.cmd   (з параметром -Prod — продакшн-образи)
+# .cmd-обгортка потрібна, якщо у Windows PowerShell вимкнено виконання .ps1-скриптів.
 param([switch]$Prod)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
 & (Join-Path $PSScriptRoot 'setup-env.ps1')
 
+# Термінал, відкритий до встановлення Docker Desktop, ще не має docker у PATH — шукаємо у стандартних теках
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-  throw 'Docker не знайдено. Встановіть і запустіть Docker Desktop.'
+  $dockerDir = @(
+    (Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\resources\bin')
+  ) | Where-Object { Test-Path (Join-Path $_ 'docker.exe') } | Select-Object -First 1
+  if (-not $dockerDir) { throw 'Docker не знайдено. Встановіть і запустіть Docker Desktop.' }
+  $env:Path = "$dockerDir;$env:Path"
 }
 
 # Спільна мережа для всіх мікросервісів
