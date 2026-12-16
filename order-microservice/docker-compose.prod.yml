@@ -1,0 +1,10 @@
+# Продакшн-режим: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  node-app:
+    build:
+      context: .
+      dockerfile: ./docker/node/Dockerfile.prod
+    environment:
+      - PRODUCTION=true
+    # Код вже скопійовано в образ — монтування тек не потрібне
+    volumes: !reset []

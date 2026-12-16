@@ -1,0 +1,40 @@
+# Мікросервіс обміну повідомленнями (RabbitMQ) для Користувацького та Бізнес мікросервісів.
+# Перед запуском: docker network create shop-network (або scripts/start-all.ps1)
+name: messaging-queue-service
+
+services:
+  app-queue-message:
+    # Офіційний образ RabbitMQ з плагіном management (веб-інтерфейс на порту 15672).
+    # Образи bitnami/* з 2025 року не оновлюються у безплатному каталозі Docker Hub
+    # (перенесені до bitnamilegacy), тому використано офіційний образ.
+    image: rabbitmq:4-management
+    container_name: shop-rabbitmq
+    # Стабільне ім'я хоста: від нього залежить ім'я вузла RabbitMQ і дані в томі
+    hostname: shop-rabbitmq
+    restart: unless-stopped
+    environment:
+      - RABBITMQ_DEFAULT_VHOST=${RABBITMQ_VHOST}
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+    ports:
+      - "${RABBITMQ_PORT}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - shop-network
+
+volumes:
+  rabbitmq_data:
+    driver: local
+
+networks:
+  shop-network:
+    name: shop-network
+    external: true
