@@ -1,0 +1,23 @@
+# Продакшн-образ: лише production-залежності, запуск без nodemon
+ARG NODE_DOCKER_PORT=8800
+
+FROM node:24-alpine
+
+ARG NODE_DOCKER_PORT
+ENV NODE_ENV=production
+
+RUN mkdir -p /home/node/app/node_modules && chown -R node:node /home/node/app
+
+WORKDIR /home/node/app
+
+COPY package*.json ./
+
+RUN npm ci --omit=dev
+
+USER node
+
+COPY --chown=node:node . .
+
+EXPOSE $NODE_DOCKER_PORT
+
+CMD ["node", "server.js"]

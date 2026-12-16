@@ -1,0 +1,16 @@
+﻿# Зупиняє всі сервіси. З параметром -Volumes також видаляє томи (дані MongoDB/RabbitMQ).
+param([switch]$Volumes)
+$root = Split-Path -Parent $PSScriptRoot
+
+$services = @('api-gateway', 'order-microservice', 'user-microservice', 'messaging-queue-service')
+foreach ($name in $services) {
+  $dir = Join-Path $root $name
+  if (-not (Test-Path (Join-Path $dir 'docker-compose.yml'))) { continue }
+  Write-Host "[down] $name"
+  Push-Location $dir
+  try {
+    if ($Volumes) { docker compose down -v } else { docker compose down }
+  } finally {
+    Pop-Location
+  }
+}

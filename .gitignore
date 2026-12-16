@@ -1,0 +1,16 @@
+# Залежності та збірки
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Локальні змінні оточення (шаблони — у .env.example)
+.env
+
+# Логи та системні файли
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

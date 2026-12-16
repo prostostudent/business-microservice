@@ -1,2 +1,10 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Скрипти для Linux-контейнерів і shell — завжди з LF
+*.sh text eol=lf
+Dockerfile* text eol=lf
+*.yml text eol=lf
+
+# PowerShell-скрипти — з CRLF
+*.ps1 text eol=crlf
