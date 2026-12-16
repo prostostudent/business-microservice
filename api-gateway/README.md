@@ -43,6 +43,8 @@ docker network create shop-network
 docker compose up -d --build
 ```
 
+Зупинка: `docker compose down`.
+
 Шлюз звертається до мікросервісів за іменами контейнерів (`user-service`, `order-service`) у спільній мережі
 `shop-network`, тому спершу мають бути запущені `user-microservice` і `order-microservice`.
 

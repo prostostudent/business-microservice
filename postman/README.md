@@ -25,6 +25,16 @@ MWP-Labs
 npx newman run postman/MWP-Labs.postman_collection.json
 ```
 
+Окрема папка (наприклад, для демонстрації однієї лабораторної):
+
+```bash
+npx newman run postman/MWP-Labs.postman_collection.json --folder "User microservice"
+npx newman run postman/MWP-Labs.postman_collection.json --folder "Business microservice"
+npx newman run postman/MWP-Labs.postman_collection.json --folder "API Gateway"
+```
+
+Папки незалежні: папка `Business microservice` сама реєструє покупця через User microservice.
+
 Адреси сервісів задано змінними колекції `userServiceUrl`, `businessServiceUrl`, `gatewayUrl`.
 Кілька запитів навмисно чекають 1,5–3 с: вони перевіряють результат асинхронної обробки подій RabbitMQ
 (статистика покупок після `order.created`, soft delete після `customer.deleted`).

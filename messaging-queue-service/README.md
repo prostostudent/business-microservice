@@ -11,6 +11,8 @@ docker network create shop-network
 docker compose up -d
 ```
 
+Зупинка: `docker compose down` (з `-v` — разом із томом `rabbitmq_data`).
+
 - AMQP: `amqp://shop:ShopMqPwd_2026@localhost:5672` (з контейнерів — `shop-rabbitmq:5672`)
 - Веб-інтерфейс: http://localhost:15672 (логін і пароль — `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD`)
 

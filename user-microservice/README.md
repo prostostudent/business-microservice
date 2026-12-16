@@ -90,6 +90,8 @@ docker compose up -d --build
 docker compose logs -f node-app
 ```
 
+Зупинка: `docker compose down` (з `-v` — разом із томом бази даних).
+
 Сервіси docker-compose: `node-app` (контейнер `user-service`) та `app-database` (MongoDB, контейнер `user-db`).
 Продакшн-збірка: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`.
 

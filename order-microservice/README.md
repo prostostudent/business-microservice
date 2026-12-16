@@ -108,4 +108,6 @@ docker network create shop-network
 docker compose up -d --build
 ```
 
+Зупинка: `docker compose down` (з `-v` — разом із томом бази даних).
+
 Сервіси: `node-app` (контейнер `order-service`, порт 8082) та `app-database` (MongoDB, контейнер `order-db`, порт 27018).

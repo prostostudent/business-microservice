@@ -63,3 +63,5 @@ npm start                   # http://localhost:4200
 Зупинка: `.\scripts\stop-all.ps1` (з `-Volumes` — разом із даними). Для Linux/macOS є відповідні `.sh`-скрипти.
 
 Тестування API: імпортуйте `postman/MWP-Labs.postman_collection.json` у Postman (див. `postman/README.md`).
+
+Сценарій демонстрації кожної лабораторної — `docs/DEMO.md`.
