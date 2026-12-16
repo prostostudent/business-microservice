@@ -48,8 +48,8 @@
 ```powershell
 .\scripts\start-all.cmd     # створює .env, мережу shop-network і запускає RabbitMQ, сервіси та шлюз
 cd web-ui
-npm install
-npm start                   # http://localhost:4200
+npm.cmd install
+npm.cmd start               # http://localhost:4200
 ```
 
 | Адреса | Що це |
@@ -66,6 +66,8 @@ npm start                   # http://localhost:4200
 PowerShell, тож працюють і тоді, коли у Windows PowerShell вимкнено виконання скриптів
 («running scripts is disabled on this system»); системні налаштування не змінюються.
 Якщо скрипти дозволено (або у PowerShell 7), `.ps1` можна запускати напряму.
+З тієї ж причини для Node.js використовується `npm.cmd`: команда `npm` у Windows PowerShell запускає `npm.ps1`
+і теж блокується (альтернатива — `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` у поточному вікні).
 Термінал, відкритий до встановлення Docker Desktop, не знає команди `docker` — відкрийте новий
 (скрипти запуску знаходять `docker.exe` самі).
 

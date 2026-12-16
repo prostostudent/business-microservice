@@ -50,8 +50,8 @@
 ```powershell
 .\scripts\start-all.cmd        # бекенд у Docker
 cd web-ui
-npm install
-npm start                      # ng serve --host 0.0.0.0 → http://localhost:4200
+npm.cmd install
+npm.cmd start                  # ng serve --host 0.0.0.0 → http://localhost:4200
 ```
 
 Необов'язкові сценарії докеризації (за шаблоном ЛР): `web-ui/Dockerfile` (збірка Angular → nginx),
