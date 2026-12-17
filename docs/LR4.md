@@ -25,7 +25,8 @@
 | перегляд замовлень в особистому кабінеті | `/cabinet/overview`, `/cabinet/orders`, `/cabinet/orders/:id` (+ скасування нового замовлення; орієнтовний час доставки зі зворотним відліком і автооновленням статусу) | `GET /api/cabinet`, `GET /api/orders`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel` |
 
 Після видалення облікового запису User microservice повністю видаляє дані, а Business microservice
-(подія `customer.deleted` у RabbitMQ) скасовує нові замовлення й виконує soft delete усіх замовлень покупця.
+(подія `customer.deleted` у RabbitMQ) скасовує ще не доставлені замовлення з поверненням товарів на склад
+і виконує soft delete усіх замовлень покупця.
 
 ## JWT
 

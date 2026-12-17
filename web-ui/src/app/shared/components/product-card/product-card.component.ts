@@ -10,6 +10,8 @@ import { Product } from '../../../core/models/product.model';
 export class ProductCardComponent {
   @Input({ required: true }) product!: Product;
   @Output() addToCart = new EventEmitter<Product>();
+  /** Настав час очікуваної поставки — товар варто перезавантажити */
+  @Output() restockArrived = new EventEmitter<Product>();
 
   /** Кілька головних атрибутів для короткого опису */
   get highlights(): string[] {

@@ -1033,6 +1033,14 @@ textarea {
   white-space: nowrap;
 }
 
+.restock {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b45309;
+}
+
 .timeline__planned {
   color: var(--color-muted);
   list-style-type: circle;

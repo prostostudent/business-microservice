@@ -6,6 +6,7 @@ const Order = require('../models/order')
 const Product = require('../models/product')
 const customerService = require('./customer.service')
 const deliveryService = require('./delivery.service')
+const restockService = require('./restock.service')
 const messaging = require('../messaging')
 const EVENTS = require('../messaging/events')
 const HttpError = require('../utils/http-error')
@@ -44,7 +45,7 @@ async function reserveStock (products, quantities) {
       const updated = await Product.findOneAndUpdate(
         { _id: product._id, isActive: true, stock: { $gte: quantity } },
         { $inc: { stock: -quantity } },
-        { new: true }
+        { returnDocument: 'after' }
       )
       if (!updated) {
         const current = await Product.findById(product._id).select('stock')
@@ -52,9 +53,14 @@ async function reserveStock (products, quantities) {
           `Недостатньо товару "${product.name}" на складі: доступно ${current?.stock ?? 0}, потрібно ${quantity}`
         )
       }
-      reservations.push({ productId: product._id, quantity })
+      reservations.push({ productId: product._id, quantity, stockLeft: updated.stock })
     }
-    return reservations
+    // Товар закінчився — одразу плануємо поставку (імітація постачальника)
+    const emptied = reservations.filter(r => r.stockLeft === 0).map(r => r.productId)
+    if (emptied.length && config.restock.simulation) {
+      await restockService.scheduleEmpty(emptied).catch(error => console.warn(`[restock] schedule failed: ${error.message}`))
+    }
+    return reservations.map(({ productId, quantity }) => ({ productId, quantity }))
   } catch (error) {
     await releaseStock(reservations)
     throw error
@@ -185,7 +191,7 @@ async function cancelOrder (auth, orderId) {
       $set: { status: 'cancelled', cancelledAt: now, ...deliveryService.STOP_DELIVERY },
       $push: { statusHistory: { status: 'cancelled', changedAt: now, comment: 'Скасовано покупцем' } }
     },
-    { new: true }
+    { returnDocument: 'after' }
   )
   if (!order) throw HttpError.conflict('Скасувати можна лише нове замовлення (поки його не почали комплектувати)')
 
@@ -202,34 +208,63 @@ async function cancelOrder (auth, orderId) {
   return order
 }
 
+const CUSTOMER_DELETED_COMMENT = 'Покупець видалив обліковий запис'
+
+/**
+ * Скасовує ще не доставлене замовлення видаленого покупця й повертає товари на склад.
+ * Умова на будь-який «активний» статус атомарна щодо імітації доставки: якщо замовлення
+ * встигло стати доставленим, воно лишається доставленим (товар продано).
+ */
+async function cancelForDeletedCustomer (orderId) {
+  const now = new Date()
+  const cancelled = await Order.findOneAndUpdate(
+    { _id: orderId, status: { $in: Order.ACTIVE_STATUSES } },
+    {
+      $set: { status: 'cancelled', cancelledAt: now, ...deliveryService.STOP_DELIVERY },
+      $push: { statusHistory: { status: 'cancelled', changedAt: now, comment: CUSTOMER_DELETED_COMMENT } }
+    },
+    { returnDocument: 'after' }
+  ).setOptions({ withDeleted: true })
+  if (!cancelled) return false
+
+  await releaseStock(cancelled.items.map(item => ({ productId: item.productId, quantity: item.quantity })))
+  return true
+}
+
 /**
  * Обробка customer.deleted: замовлення покупця НЕ видаляються фізично (soft delete).
- * Нові (не відправлені) замовлення спершу скасовуються з поверненням товарів на склад.
+ * Ще не доставлені замовлення (нові, у комплектуванні, у дорозі) спершу скасовуються
+ * з поверненням товарів на склад; доставлені лишаються доставленими.
  */
 async function softDeleteCustomerOrders (customerId) {
-  const pending = await Order.find({ customerId, status: 'new' })
-  for (const order of pending) {
-    const now = new Date()
-    const cancelled = await Order.findOneAndUpdate(
-      { _id: order._id, status: 'new' },
-      {
-        $set: { status: 'cancelled', cancelledAt: now, ...deliveryService.STOP_DELIVERY },
-        $push: { statusHistory: { status: 'cancelled', changedAt: now, comment: 'Покупець видалив обліковий запис' } }
-      },
-      { new: true }
-    )
-    if (cancelled) {
-      await releaseStock(cancelled.items.map(item => ({ productId: item.productId, quantity: item.quantity })))
-    }
+  const active = await Order.find({ customerId, status: { $in: Order.ACTIVE_STATUSES } }).select('_id')
+  for (const order of active) {
+    await cancelForDeletedCustomer(order._id)
   }
-
-  // Доставка вже відправлених замовлень видаленого покупця далі не імітується
-  await Order.updateMany(
-    { customerId, status: { $in: Order.ACTIVE_STATUSES } },
-    { $set: deliveryService.STOP_DELIVERY }
-  )
-
   return Order.softDeleteMany({ customerId })
 }
 
-module.exports = { createOrder, listOrders, getOrder, cancelOrder, softDeleteCustomerOrders }
+/**
+ * Під час старту: скасовує не доставлені замовлення вже видалених покупців,
+ * що лишились активними (наприклад, після збою або зі старішої версії сервісу).
+ */
+async function cancelActiveOrdersOfDeletedCustomers () {
+  const stuck = await Order.find({ isDeleted: true, status: { $in: Order.ACTIVE_STATUSES } }).select('_id orderNumber')
+  let count = 0
+  for (const order of stuck) {
+    if (await cancelForDeletedCustomer(order._id)) {
+      count++
+      console.log(`[orders] ${order.orderNumber}: cancelled (customer deleted), stock returned`)
+    }
+  }
+  return count
+}
+
+module.exports = {
+  createOrder,
+  listOrders,
+  getOrder,
+  cancelOrder,
+  softDeleteCustomerOrders,
+  cancelActiveOrdersOfDeletedCustomers
+}

@@ -106,7 +106,11 @@
     } @else if (result && result.items.length) {
       <div class="grid">
         @for (product of result.items; track product.id) {
-          <app-product-card [product]="product" (addToCart)="addToCart($event)"></app-product-card>
+          <app-product-card
+            [product]="product"
+            (addToCart)="addToCart($event)"
+            (restockArrived)="reloadProduct($event)"
+          ></app-product-card>
         }
       </div>
       <app-pagination [page]="result.page" [pages]="result.pages" (pageChange)="changePage($event)"></app-pagination>

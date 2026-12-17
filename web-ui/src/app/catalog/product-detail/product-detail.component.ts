@@ -38,6 +38,21 @@ export class ProductDetailComponent implements OnInit {
     });
   }
 
+  /** Настав час поставки — оновлюємо залишок без спінера */
+  reload(): void {
+    if (!this.product) return;
+    const wasInStock = this.product.inStock;
+    this.products.getById(this.product.id).subscribe({
+      next: product => {
+        this.product = product;
+        if (!wasInStock && product.inStock) {
+          this.notifications.info(`«${product.name}» знову в наявності`);
+        }
+      },
+      error: () => undefined
+    });
+  }
+
   get maxQuantity(): number {
     return Math.min(this.product?.stock ?? 1, 100);
   }

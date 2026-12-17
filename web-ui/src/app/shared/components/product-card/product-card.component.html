@@ -20,6 +20,8 @@
       <div class="price">{{ product.price | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</div>
       @if (product.inStock) {
         <span class="stock stock--in">В наявності</span>
+      } @else if (product.restock) {
+        <app-restock-eta [product]="product" (arrived)="restockArrived.emit($event)"></app-restock-eta>
       } @else {
         <span class="stock stock--out">Немає в наявності</span>
       }

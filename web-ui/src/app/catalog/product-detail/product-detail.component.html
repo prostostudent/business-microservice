@@ -17,6 +17,7 @@
 
       @if (product.inStock) {
         <span class="stock stock--in">В наявності: {{ product.stock }} шт.</span>
+        <app-restock-eta [product]="product" [showWhenInStock]="true" (arrived)="reload()"></app-restock-eta>
         <div class="buy-box">
           <label class="field field--inline">
             <span class="field__label">Кількість</span>
@@ -27,6 +28,7 @@
         </div>
       } @else {
         <span class="stock stock--out">Немає в наявності</span>
+        <app-restock-eta [product]="product" (arrived)="reload()"></app-restock-eta>
       }
 
       <h2>Опис</h2>

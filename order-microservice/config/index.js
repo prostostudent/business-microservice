@@ -32,6 +32,15 @@ module.exports = {
     tickMs: toInt(env.DELIVERY_TICK_MS, 2000)
   },
 
+  // Імітація постачальника: товар, що закінчився, поповнюється по 1 од. кожні випадкові
+  // [minSec, maxSec] секунд, доки залишок не повернеться до початкового
+  restock: {
+    simulation: env.RESTOCK_SIMULATION !== 'false',
+    minSec: toInt(env.RESTOCK_MIN_SEC, 30),
+    maxSec: toInt(env.RESTOCK_MAX_SEC, 120),
+    tickMs: toInt(env.RESTOCK_TICK_MS, 2000)
+  },
+
   db: {
     uri: env.DB_URI || '',
     host: env.DB_HOST || 'localhost',

@@ -132,6 +132,23 @@ export class ProductListComponent implements OnInit, OnDestroy {
     this.notifications.success(`«${product.name}» додано до кошика`);
   }
 
+  /** Настав час поставки — оновлюємо лише цей товар, не перезавантажуючи весь список */
+  reloadProduct(product: Product): void {
+    this.products.getById(product.id).subscribe({
+      next: updated => {
+        if (!this.result) return;
+        this.result = {
+          ...this.result,
+          items: this.result.items.map(item => (item.id === updated.id ? updated : item))
+        };
+        if (!product.inStock && updated.inStock) {
+          this.notifications.info(`«${updated.name}» знову в наявності`);
+        }
+      },
+      error: () => undefined
+    });
+  }
+
   private navigate(page: number): void {
     const f = this.filter;
     const queryParams: Params = {

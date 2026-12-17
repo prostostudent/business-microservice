@@ -3,6 +3,14 @@ export interface ProductAttribute {
   value: string;
 }
 
+/** Очікувана поставка (імітація постачальника): +1 шт. через випадкові 30 с – 2 хв */
+export interface ProductRestock {
+  nextAt: string;
+  /** Скільки секунд лишалось на момент відповіді сервера */
+  remainingSec: number;
+  quantity: number;
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -14,6 +22,9 @@ export interface Product {
   attributes: ProductAttribute[];
   stock: number;
   inStock: boolean;
+  /** Початковий залишок — до нього поповнюється склад */
+  initialStock: number | null;
+  restock: ProductRestock | null;
   createdAt: string;
   updatedAt: string;
 }

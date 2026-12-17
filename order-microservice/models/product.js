@@ -22,12 +22,31 @@ const productSchema = new Schema({
   currency: { type: String, default: 'UAH' },
   attributes: { type: [attributeSchema], default: [] },
   stock: { type: Number, required: true, min: 0, default: 0 },
+  // Початковий залишок: до цього рівня склад поповнюється після того, як товар закінчився
+  initialStock: { type: Number, min: 0, default: null },
+  // Імітація поставок (services/restock.service.js): коли надійде наступна одиниця товару
+  restock: {
+    nextAt: { type: Date, default: null },
+    lastAt: { type: Date, default: null }
+  },
   isActive: { type: Boolean, default: true }
 }, { timestamps: true, collection: 'products' })
 
 productSchema.index({ category: 1, price: 1 })
 productSchema.index({ price: 1 })
 productSchema.index({ 'attributes.name': 1, 'attributes.value': 1 })
+productSchema.index({ 'restock.nextAt': 1 })
+
+/** Очікувана поставка: коли надійде наступна одиниця і скільки секунд лишилось */
+productSchema.methods.restockDto = function (now = Date.now()) {
+  const nextAt = this.restock?.nextAt
+  if (!nextAt) return null
+  return {
+    nextAt,
+    remainingSec: Math.max(0, Math.ceil((nextAt.getTime() - now) / 1000)),
+    quantity: 1
+  }
+}
 
 productSchema.methods.toDto = function () {
   return {
@@ -41,6 +60,8 @@ productSchema.methods.toDto = function () {
     attributes: this.attributes.map(({ name, value }) => ({ name, value })),
     stock: this.stock,
     inStock: this.stock > 0,
+    initialStock: this.initialStock,
+    restock: this.restockDto(),
     createdAt: this.createdAt,
     updatedAt: this.updatedAt
   }
