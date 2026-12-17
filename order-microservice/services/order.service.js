@@ -1,13 +1,15 @@
 'use strict'
 
 const mongoose = require('mongoose')
+const config = require('../config')
 const Order = require('../models/order')
 const Product = require('../models/product')
 const customerService = require('./customer.service')
+const deliveryService = require('./delivery.service')
 const messaging = require('../messaging')
 const EVENTS = require('../messaging/events')
 const HttpError = require('../utils/http-error')
-const { roundMoney, generateOrderNumber, paginate } = require('../utils/helpers')
+const { roundMoney, generateOrderNumber, paginate, formatDuration } = require('../utils/helpers')
 
 const MAX_DISTINCT_ITEMS = 50
 
@@ -110,6 +112,11 @@ async function createOrder (auth, { items, shippingAddress, contactPhone, commen
   })
   const totalAmount = roundMoney(orderItems.reduce((sum, item) => sum + item.subtotal, 0))
   const now = new Date()
+  // Імітація доставки: випадковий час доставки та розклад етапів
+  const delivery = config.delivery.simulation ? deliveryService.planDelivery(now) : undefined
+  const createdComment = delivery
+    ? `Замовлення оформлено, орієнтовна доставка ≈ ${formatDuration(delivery.durationSec)}`
+    : 'Замовлення оформлено'
 
   let order
   try {
@@ -126,8 +133,9 @@ async function createOrder (auth, { items, shippingAddress, contactPhone, commen
       totalAmount,
       currency: 'UAH',
       status: 'new',
-      statusHistory: [{ status: 'new', changedAt: now, comment: 'Замовлення оформлено' }],
-      comment: comment || ''
+      statusHistory: [{ status: 'new', changedAt: now, comment: createdComment }],
+      comment: comment || '',
+      delivery
     })
   } catch (error) {
     await releaseStock(reservations)
@@ -174,12 +182,12 @@ async function cancelOrder (auth, orderId) {
   const order = await Order.findOneAndUpdate(
     { _id: existing._id, customerId: auth.customerId, status: 'new' },
     {
-      $set: { status: 'cancelled', cancelledAt: now },
+      $set: { status: 'cancelled', cancelledAt: now, ...deliveryService.STOP_DELIVERY },
       $push: { statusHistory: { status: 'cancelled', changedAt: now, comment: 'Скасовано покупцем' } }
     },
     { new: true }
   )
-  if (!order) throw HttpError.conflict('Скасувати можна лише нове замовлення')
+  if (!order) throw HttpError.conflict('Скасувати можна лише нове замовлення (поки його не почали комплектувати)')
 
   await releaseStock(order.items.map(item => ({ productId: item.productId, quantity: item.quantity })))
 
@@ -205,7 +213,7 @@ async function softDeleteCustomerOrders (customerId) {
     const cancelled = await Order.findOneAndUpdate(
       { _id: order._id, status: 'new' },
       {
-        $set: { status: 'cancelled', cancelledAt: now },
+        $set: { status: 'cancelled', cancelledAt: now, ...deliveryService.STOP_DELIVERY },
         $push: { statusHistory: { status: 'cancelled', changedAt: now, comment: 'Покупець видалив обліковий запис' } }
       },
       { new: true }
@@ -214,6 +222,12 @@ async function softDeleteCustomerOrders (customerId) {
       await releaseStock(cancelled.items.map(item => ({ productId: item.productId, quantity: item.quantity })))
     }
   }
+
+  // Доставка вже відправлених замовлень видаленого покупця далі не імітується
+  await Order.updateMany(
+    { customerId, status: { $in: Order.ACTIVE_STATUSES } },
+    { $set: deliveryService.STOP_DELIVERY }
+  )
 
   return Order.softDeleteMany({ customerId })
 }

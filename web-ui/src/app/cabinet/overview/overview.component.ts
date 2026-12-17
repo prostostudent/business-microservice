@@ -1,7 +1,12 @@
-import { Component, OnInit } from '@angular/core';
-import { CabinetData } from '../../core/models/order.model';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, exhaustMap, filter, interval } from 'rxjs';
+import { CabinetData, isDeliveryInProgress } from '../../core/models/order.model';
 import { CustomerService } from '../../core/services/customer.service';
 import { getErrorMessage } from '../../core/utils/api-error';
+
+/** Як часто оновлювати кабінет, поки якесь замовлення доставляється */
+const REFRESH_MS = 5000;
 
 /**
  * Огляд кабінету: профіль + статистика + останні замовлення.
@@ -13,6 +18,8 @@ import { getErrorMessage } from '../../core/utils/api-error';
   templateUrl: './overview.component.html'
 })
 export class OverviewComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+
   data: CabinetData | null = null;
   loading = true;
   error = '';
@@ -21,6 +28,15 @@ export class OverviewComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+
+    // Тихе оновлення, поки останні замовлення доставляються
+    interval(REFRESH_MS)
+      .pipe(
+        filter(() => !this.loading && !!this.data?.recentOrders.some(isDeliveryInProgress)),
+        exhaustMap(() => this.customers.getCabinet().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(data => (this.data = data));
   }
 
   load(): void {

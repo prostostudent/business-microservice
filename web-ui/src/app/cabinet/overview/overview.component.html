@@ -76,7 +76,10 @@
             <tr>
               <td><a [routerLink]="['/cabinet/orders', order.id]">{{ order.orderNumber }}</a></td>
               <td>{{ order.createdAt | date: 'dd.MM.yyyy HH:mm' }}</td>
-              <td><span class="status status--{{ order.status }}">{{ order.status | orderStatus }}</span></td>
+              <td>
+                <span class="status status--{{ order.status }}">{{ order.status | orderStatus }}</span>
+                <app-delivery-eta [order]="order" [compact]="true"></app-delivery-eta>
+              </td>
               <td class="num">{{ order.itemsCount }}</td>
               <td class="num">{{ order.totalAmount | currency: 'UAH' : 'symbol-narrow' : '1.0-2' }}</td>
             </tr>

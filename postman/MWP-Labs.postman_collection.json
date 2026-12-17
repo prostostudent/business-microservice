@@ -1549,6 +1549,16 @@
 									"    pm.expect(order.totalAmount).to.eql(Math.round(price * 2 * 100) / 100);",
 									"    pm.expect(order.orderNumber).to.match(/^ORD-\\d{8}-[A-Z0-9]{6}$/);",
 									"    pm.collectionVariables.set('bm_orderId', order.id);",
+									"});",
+									"pm.test('Delivery simulation: estimated time 30 s – 2 min', function () {",
+									"    const body = pm.response.json();",
+									"    const delivery = body.order.delivery;",
+									"    pm.expect(delivery, 'delivery').to.be.an('object');",
+									"    pm.expect(delivery.durationSec).to.be.within(30, 120);",
+									"    pm.expect(delivery.remainingSec).to.be.within(0, delivery.durationSec);",
+									"    pm.expect(delivery.plan.map(step => step.status)).to.eql(['processing', 'shipped', 'delivered']);",
+									"    pm.expect(Date.parse(delivery.estimatedAt)).to.eql(Date.parse(delivery.plan[2].at));",
+									"    pm.expect(body.message).to.include('Орієнтовна доставка');",
 									"});"
 								]
 							}
@@ -2379,6 +2389,11 @@
 									"    const order = pm.response.json().order;",
 									"    pm.expect(['Київ', 'Львів']).to.include(order.shippingAddress.city);",
 									"    pm.collectionVariables.set('gw_orderId', order.id);",
+									"});",
+									"pm.test('Estimated delivery time returned', function () {",
+									"    const delivery = pm.response.json().order.delivery;",
+									"    pm.expect(delivery.remainingSec).to.be.within(0, 120);",
+									"    pm.expect(delivery.estimatedAt).to.be.a('string');",
 									"});"
 								]
 							}

@@ -21,4 +21,13 @@ function paginate (page, limit, total) {
   return { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) }
 }
 
-module.exports = { escapeRegex, roundMoney, generateOrderNumber, paginate }
+/** Тривалість для людини: 45 → "45 с", 80 → "1 хв 20 с", 120 → "2 хв" */
+function formatDuration (totalSec) {
+  const sec = Math.max(0, Math.round(totalSec))
+  const minutes = Math.floor(sec / 60)
+  const seconds = sec % 60
+  if (!minutes) return `${seconds} с`
+  return seconds ? `${minutes} хв ${seconds} с` : `${minutes} хв`
+}
+
+module.exports = { escapeRegex, roundMoney, generateOrderNumber, paginate, formatDuration }

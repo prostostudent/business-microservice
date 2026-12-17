@@ -9,7 +9,9 @@
     <h1>Замовлення {{ order.orderNumber }}</h1>
     <span class="status status--{{ order.status }}">{{ order.status | orderStatus }}</span>
   </div>
-  <p class="muted">Оформлено {{ order.createdAt | date: 'dd.MM.yyyy HH:mm' }}</p>
+  <p class="muted">Оформлено {{ order.createdAt | date: 'dd.MM.yyyy HH:mm:ss' }}</p>
+
+  <app-delivery-eta [order]="order"></app-delivery-eta>
 
   <div class="card">
     <h2>Товари</h2>
@@ -67,8 +69,14 @@
         @for (entry of order.statusHistory; track $index) {
           <li>
             <strong>{{ entry.status | orderStatus }}</strong>
-            <span class="muted small">{{ entry.changedAt | date: 'dd.MM.yyyy HH:mm' }}</span>
+            <span class="muted small">{{ entry.changedAt | date: 'dd.MM.yyyy HH:mm:ss' }}</span>
             @if (entry.comment) { <div class="small">{{ entry.comment }}</div> }
+          </li>
+        }
+        @for (step of pendingSteps; track step.status) {
+          <li class="timeline__planned">
+            <strong>{{ step.status | orderStatus }}</strong>
+            <span class="muted small">очікується ≈ {{ step.at | date: 'HH:mm:ss' }}</span>
           </li>
         }
       </ol>

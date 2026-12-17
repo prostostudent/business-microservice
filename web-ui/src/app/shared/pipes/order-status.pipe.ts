@@ -9,10 +9,15 @@ const LABELS: Record<OrderStatus, string> = {
   cancelled: 'Скасовано'
 };
 
+/** Назва статусу замовлення українською (для коду, наприклад сповіщень) */
+export function orderStatusLabel(status: OrderStatus | string | null | undefined): string {
+  return status ? (LABELS[status as OrderStatus] ?? status) : '';
+}
+
 /** Назва статусу замовлення українською: {{ order.status | orderStatus }} */
 @Pipe({ name: 'orderStatus', standalone: false })
 export class OrderStatusPipe implements PipeTransform {
   transform(status: OrderStatus | string | null | undefined): string {
-    return status ? (LABELS[status as OrderStatus] ?? status) : '';
+    return orderStatusLabel(status);
   }
 }

@@ -22,6 +22,16 @@ module.exports = {
   // Заповнити каталог демонстраційними товарами, якщо він порожній
   seedProducts: env.SEED_PRODUCTS !== 'false',
 
+  // Імітація доставки: кожне замовлення отримує випадковий час доставки в межах [minSec, maxSec]
+  // і проходить статуси new → processing → shipped → delivered
+  delivery: {
+    simulation: env.DELIVERY_SIMULATION !== 'false',
+    minSec: toInt(env.DELIVERY_MIN_SEC, 30),
+    maxSec: toInt(env.DELIVERY_MAX_SEC, 120),
+    // Як часто фоновий процес перевіряє замовлення, яким настав час змінити статус
+    tickMs: toInt(env.DELIVERY_TICK_MS, 2000)
+  },
+
   db: {
     uri: env.DB_URI || '',
     host: env.DB_HOST || 'localhost',

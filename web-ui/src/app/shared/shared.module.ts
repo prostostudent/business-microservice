@@ -7,6 +7,7 @@ import { CategoryIconComponent } from './components/category-icon/category-icon.
 import { SpinnerComponent } from './components/spinner/spinner.component';
 import { PaginationComponent } from './components/pagination/pagination.component';
 import { ProductCardComponent } from './components/product-card/product-card.component';
+import { DeliveryEtaComponent } from './components/delivery-eta/delivery-eta.component';
 
 /**
  * Спільний модуль (SharedModule): компоненти, пайпи та модулі,
@@ -18,7 +19,8 @@ import { ProductCardComponent } from './components/product-card/product-card.com
     CategoryIconComponent,
     SpinnerComponent,
     PaginationComponent,
-    ProductCardComponent
+    ProductCardComponent,
+    DeliveryEtaComponent
   ],
   imports: [CommonModule, RouterModule],
   exports: [
@@ -30,7 +32,8 @@ import { ProductCardComponent } from './components/product-card/product-card.com
     CategoryIconComponent,
     SpinnerComponent,
     PaginationComponent,
-    ProductCardComponent
+    ProductCardComponent,
+    DeliveryEtaComponent
   ]
 })
 export class SharedModule {}

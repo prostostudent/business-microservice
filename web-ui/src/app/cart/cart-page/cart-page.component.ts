@@ -9,6 +9,7 @@ import { OrderService } from '../../core/services/order.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { Customer } from '../../core/models/customer.model';
 import { getErrorMessage } from '../../core/utils/api-error';
+import { formatDuration } from '../../core/utils/format';
 
 const PHONE_PATTERN = /^\+?[0-9\s\-()]{7,20}$/;
 
@@ -94,7 +95,8 @@ export class CartPageComponent implements OnInit {
       .subscribe({
         next: order => {
           this.cart.clear();
-          this.notifications.success(`Замовлення ${order.orderNumber} оформлено`);
+          const eta = order.delivery?.remainingSec ? ` · доставка ≈ ${formatDuration(order.delivery.remainingSec)}` : '';
+          this.notifications.success(`Замовлення ${order.orderNumber} оформлено${eta}`);
           this.router.navigate(['/cabinet/orders', order.id]);
         },
         error: error => {

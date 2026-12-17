@@ -27,7 +27,10 @@
           <strong>{{ order.orderNumber }}</strong>
           <span class="status status--{{ order.status }}">{{ order.status | orderStatus }}</span>
         </div>
-        <div class="muted small">{{ order.createdAt | date: 'dd.MM.yyyy HH:mm' }}</div>
+        <div class="muted small">
+          {{ order.createdAt | date: 'dd.MM.yyyy HH:mm' }}
+          <app-delivery-eta [order]="order" [compact]="true"></app-delivery-eta>
+        </div>
         <div class="order-card__items">
           @for (item of order.items; track item.productId) {
             <span class="chip">{{ item.name }} × {{ item.quantity }}</span>

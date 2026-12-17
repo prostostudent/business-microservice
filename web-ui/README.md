@@ -36,7 +36,7 @@ docker compose up -d --build   # контейнер web-ui-app, http://localhost
 | Вхід у кабінет | `/login` | `POST /api/auth/login` |
 | Кабінет: огляд (профіль + статистика + останні замовлення) | `/cabinet/overview` | `GET /api/cabinet` (агрегація у шлюзі) |
 | Мої замовлення (фільтр за статусом, пагінація) | `/cabinet/orders` | `GET /api/orders` |
-| Деталі та скасування замовлення | `/cabinet/orders/:id` | `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel` |
+| Деталі та скасування замовлення; імітація доставки: орієнтовний час очікування зі зворотним відліком, автооновлення статусу | `/cabinet/orders/:id` | `GET /api/orders/:id` (кожні 3 с, поки замовлення в дорозі), `PATCH /api/orders/:id/cancel` |
 | Зміна особистих даних | `/cabinet/profile` | `GET`, `PUT /api/customers/me` |
 | Зміна пароля, видалення особистих даних | `/cabinet/security` | `PUT /api/customers/me/password`, `DELETE /api/customers/me` |
 | Вихід | — | `POST /api/auth/logout` |

@@ -6,6 +6,9 @@ const softDelete = require('../plugins/soft-delete')
 const { Schema } = mongoose
 
 const ORDER_STATUSES = ['new', 'processing', 'shipped', 'delivered', 'cancelled']
+// Статуси, у яких замовлення ще в дорозі (доставку можна імітувати далі)
+const ACTIVE_STATUSES = ['new', 'processing', 'shipped']
+const DELIVERY_STEPS = ['processing', 'shipped', 'delivered']
 
 const orderItemSchema = new Schema({
   productId: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
@@ -20,6 +23,12 @@ const statusChangeSchema = new Schema({
   status: { type: String, enum: ORDER_STATUSES, required: true },
   changedAt: { type: Date, default: Date.now },
   comment: { type: String, default: '' }
+}, { _id: false })
+
+/** Запланований етап доставки: коли замовлення має перейти в статус */
+const deliveryStepSchema = new Schema({
+  status: { type: String, enum: DELIVERY_STEPS, required: true },
+  at: { type: Date, required: true }
 }, { _id: false })
 
 /**
@@ -50,11 +59,43 @@ const orderSchema = new Schema({
   status: { type: String, enum: ORDER_STATUSES, default: 'new', index: true },
   statusHistory: { type: [statusChangeSchema], default: [] },
   comment: { type: String, trim: true, default: '', maxlength: 500 },
-  cancelledAt: { type: Date, default: null }
+  cancelledAt: { type: Date, default: null },
+  // Імітація доставки (services/delivery.service.js): випадковий час доставки та розклад етапів.
+  // nextStatus/nextAt — наступний етап; за ними фоновий процес знаходить замовлення, яким пора змінити статус.
+  delivery: {
+    durationSec: { type: Number, default: null },
+    estimatedAt: { type: Date, default: null },
+    plan: { type: [deliveryStepSchema], default: undefined },
+    nextStatus: { type: String, enum: [...DELIVERY_STEPS, null], default: null },
+    nextAt: { type: Date, default: null },
+    deliveredAt: { type: Date, default: null }
+  }
 }, { timestamps: true, collection: 'orders' })
 
 orderSchema.plugin(softDelete)
 orderSchema.index({ customerId: 1, createdAt: -1 })
+orderSchema.index({ 'delivery.nextAt': 1 })
+
+/** Дані про доставку для клієнта: орієнтовний час і скільки ще чекати */
+orderSchema.methods.deliveryDto = function (now = Date.now()) {
+  const delivery = this.delivery
+  if (!delivery?.estimatedAt) return null
+
+  let remainingSec = null
+  if (ACTIVE_STATUSES.includes(this.status)) {
+    remainingSec = Math.max(0, Math.ceil((delivery.estimatedAt.getTime() - now) / 1000))
+  } else if (this.status === 'delivered') {
+    remainingSec = 0
+  }
+
+  return {
+    durationSec: delivery.durationSec,
+    estimatedAt: delivery.estimatedAt,
+    remainingSec,
+    deliveredAt: delivery.deliveredAt,
+    plan: (delivery.plan || []).map(({ status, at }) => ({ status, at }))
+  }
+}
 
 orderSchema.methods.toDto = function () {
   return {
@@ -86,6 +127,7 @@ orderSchema.methods.toDto = function () {
     statusHistory: this.statusHistory.map(({ status, changedAt, comment }) => ({ status, changedAt, comment })),
     comment: this.comment,
     cancelledAt: this.cancelledAt,
+    delivery: this.deliveryDto(),
     createdAt: this.createdAt,
     updatedAt: this.updatedAt
   }
@@ -93,5 +135,7 @@ orderSchema.methods.toDto = function () {
 
 const Order = mongoose.model('Order', orderSchema)
 Order.STATUSES = ORDER_STATUSES
+Order.ACTIVE_STATUSES = ACTIVE_STATUSES
+Order.DELIVERY_STEPS = DELIVERY_STEPS
 
 module.exports = Order

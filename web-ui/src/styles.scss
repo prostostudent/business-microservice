@@ -979,6 +979,65 @@ textarea {
   }
 }
 
+/* ---------- Імітація доставки ---------- */
+
+.delivery {
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius);
+  background: #eff6ff;
+
+  &__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+
+    strong {
+      font-size: 20px;
+      color: var(--color-primary-dark);
+    }
+  }
+
+  &__bar {
+    height: 8px;
+    margin-bottom: 8px;
+    border-radius: 999px;
+    background: #dbeafe;
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--color-primary);
+      transition: width 1s linear;
+    }
+  }
+
+  &--done {
+    border-color: #bbf7d0;
+    background: var(--color-success-soft);
+    color: #166534;
+  }
+}
+
+.eta {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  white-space: nowrap;
+}
+
+.timeline__planned {
+  color: var(--color-muted);
+  list-style-type: circle;
+}
+
 /* ---------- Адаптивність ---------- */
 
 @media (max-width: 900px) {

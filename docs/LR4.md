@@ -22,7 +22,7 @@
 | видалення особистих даних покупця | `/cabinet/security` (підтвердження словом «ВИДАЛИТИ») | `DELETE /api/customers/me` |
 | пошук товарів за назвою, ціною, описом та атрибутами | `/products`: загальний пошук, окремо назва/опис, діапазон цін, категорія, атрибути (з `facets`), «лише в наявності», сортування, пагінація; параметри зберігаються в URL | `GET /api/products`, `GET /api/products/facets` |
 | замовлення товару(-ів) | `/products/:id`, `/cart` (кошик у `localStorage`, адреса доставки з профілю) | `POST /api/orders` |
-| перегляд замовлень в особистому кабінеті | `/cabinet/overview`, `/cabinet/orders`, `/cabinet/orders/:id` (+ скасування нового замовлення) | `GET /api/cabinet`, `GET /api/orders`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel` |
+| перегляд замовлень в особистому кабінеті | `/cabinet/overview`, `/cabinet/orders`, `/cabinet/orders/:id` (+ скасування нового замовлення; орієнтовний час доставки зі зворотним відліком і автооновленням статусу) | `GET /api/cabinet`, `GET /api/orders`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel` |
 
 Після видалення облікового запису User microservice повністю видаляє дані, а Business microservice
 (подія `customer.deleted` у RabbitMQ) скасовує нові замовлення й виконує soft delete усіх замовлень покупця.

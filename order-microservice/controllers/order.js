@@ -2,12 +2,15 @@
 
 const { matchedData } = require('express-validator')
 const orderService = require('../services/order.service')
+const { formatDuration } = require('../utils/helpers')
 
 module.exports = {
   /** POST /orders — замовлення товару(-ів) */
   async create (req, res) {
     const order = await orderService.createOrder(req.auth, matchedData(req, { locations: ['body'] }))
-    res.status(201).json({ status: 201, message: `Замовлення ${order.orderNumber} оформлено`, order: order.toDto() })
+    const dto = order.toDto()
+    const eta = dto.delivery ? `. Орієнтовна доставка через ≈ ${formatDuration(dto.delivery.remainingSec)}` : ''
+    res.status(201).json({ status: 201, message: `Замовлення ${order.orderNumber} оформлено${eta}`, order: dto })
   },
 
   /** GET /orders — замовлення покупця (особистий кабінет) */

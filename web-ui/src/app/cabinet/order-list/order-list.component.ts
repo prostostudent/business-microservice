@@ -1,11 +1,14 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Order, OrderStatus } from '../../core/models/order.model';
+import { EMPTY, catchError, exhaustMap, filter, interval } from 'rxjs';
+import { Order, OrderStatus, isDeliveryInProgress } from '../../core/models/order.model';
 import { OrderService } from '../../core/services/order.service';
 import { getErrorMessage } from '../../core/utils/api-error';
 
 const PAGE_SIZE = 10;
+/** Як часто оновлювати список, поки якесь замовлення доставляється */
+const REFRESH_MS = 5000;
 
 /** Перегляд замовлень в особистому кабінеті (фільтр за статусом + пагінація) */
 @Component({
@@ -38,6 +41,21 @@ export class OrderListComponent implements OnInit {
       this.page = Math.max(1, Number(params.get('page')) || 1);
       this.load();
     });
+
+    // Тихе оновлення статусів, поки хоча б одне замовлення на сторінці доставляється
+    interval(REFRESH_MS)
+      .pipe(
+        filter(() => !this.loading && this.orders.some(isDeliveryInProgress)),
+        exhaustMap(() =>
+          this.ordersApi.list({ status: this.status, page: this.page, limit: PAGE_SIZE }).pipe(catchError(() => EMPTY))
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(result => {
+        this.orders = result.items;
+        this.total = result.total;
+        this.pages = result.pages;
+      });
   }
 
   load(): void {
