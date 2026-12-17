@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "14768500-6f80-42a2-9512-53593f774061",
 		"name": "MWP-Labs",
-		"description": "Онлайн-магазин (варіант 4): тести API User microservice, Business microservice та API Gateway. Запуск: Postman Runner або `npx newman run MWP-Labs.postman_collection.json`.",
+		"description": "Онлайн-магазин (варіант 4): тести API User microservice, Business microservice, API Gateway та сценарій видалення особистих даних (hard delete + soft delete). Запуск: Postman Runner або `npx newman run MWP-Labs.postman_collection.json`.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -2861,6 +2861,704 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Delete personal data (hard + soft delete)",
+			"description": "Демонстрація видалення особистих даних покупця.\n\n* User microservice — повне видалення (hard delete): документ покупця, refresh-токени та особисті дані в подіях outbox.\n* Business microservice — soft delete замовлень: вони лишаються в БД з isDeleted/deletedAt, приховані від API;\n  ще не доставлені замовлення скасовуються з поверненням товарів на склад; копія контактів покупця очищується.\n\nСтан баз до і після видалення показують службові звіти GET /admin/customers/:id (User) і\nGET /admin/customers/:id/orders (Business) із заголовком X-Admin-Key (змінна колекції adminApiKey).",
+			"item": [
+				{
+					"name": "Setup — register customer (User microservice)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('dd_email', 'dd.' + Date.now() + '@example.com');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Customer id saved', function () {",
+									"    pm.collectionVariables.set('dd_customerId', pm.response.json().customer.id);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/register",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{dd_email}}\",\n  \"password\": \"{{password}}\",\n  \"firstName\": \"Тарас\",\n  \"lastName\": \"Мельник\",\n  \"phone\": \"+380931234567\",\n  \"address\": {\n    \"city\": \"Київ\",\n    \"street\": \"вул. Хрещатик, 22\",\n    \"postalCode\": \"01001\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup — login (User microservice)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Token saved', function () {",
+									"    pm.collectionVariables.set('dd_token', pm.response.json().accessToken);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/login",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{dd_email}}\",\n  \"password\": \"{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup — product in stock (Business microservice)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Product with the largest stock saved', function () {",
+									"    const product = pm.response.json().items.sort((a, b) => b.stock - a.stock)[0];",
+									"    pm.expect(product.stock).to.be.at.least(3);",
+									"    pm.collectionVariables.set('dd_productId', product.id);",
+									"    pm.collectionVariables.set('dd_productStock', product.stock);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products?inStock=true&limit=50",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "inStock",
+									"value": "true"
+								},
+								{
+									"key": "limit",
+									"value": "50"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup — order #1 (Business microservice)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.collectionVariables.set('dd_order1Id', pm.response.json().order.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{dd_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{dd_productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"shippingAddress\": {\n    \"city\": \"Київ\",\n    \"street\": \"вул. Хрещатик, 22\",\n    \"postalCode\": \"01001\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup — order #2 (Business microservice)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.collectionVariables.set('dd_order2Id', pm.response.json().order.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{dd_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{dd_productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"city\": \"Київ\",\n    \"street\": \"вул. Хрещатик, 22\",\n    \"postalCode\": \"01001\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Service endpoint without X-Admin-Key (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{userServiceUrl}}/admin/customers/{{dd_customerId}}",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"admin",
+								"customers",
+								"{{dd_customerId}}"
+							]
+						},
+						"description": "Службові звіти /admin/* захищені ключем X-Admin-Key (ADMIN_API_KEY) і недоступні через API Gateway."
+					},
+					"response": []
+				},
+				{
+					"name": "BEFORE — User DB: personal data stored",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Customer document with personal data exists', function () {",
+									"    const customer = pm.response.json().customer;",
+									"    pm.expect(customer).to.be.an('object');",
+									"    pm.expect(customer.email).to.eql(pm.collectionVariables.get('dd_email'));",
+									"    pm.expect(customer.firstName).to.eql('Тарас');",
+									"    pm.expect(customer.phone).to.eql('+380931234567');",
+									"});",
+									"pm.test('Refresh token (login session) stored', function () {",
+									"    pm.expect(pm.response.json().refreshTokens).to.be.at.least(1);",
+									"});",
+									"pm.test('Outbox events contain personal data', function () {",
+									"    pm.expect(pm.response.json().summary.eventsWithPersonalData).to.be.at.least(1);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Admin-Key",
+								"value": "{{adminApiKey}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/admin/customers/{{dd_customerId}}",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"admin",
+								"customers",
+								"{{dd_customerId}}"
+							]
+						},
+						"description": "Що зберігається про покупця в БД Користувацького мікросервісу до видалення."
+					},
+					"response": []
+				},
+				{
+					"name": "BEFORE — Business DB: orders and customer copy",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Копія контактів створюється за подією customer.registered (RabbitMQ) — чекаємо до ~10 с",
+									"const url = pm.variables.get('businessServiceUrl') + '/admin/customers/' + pm.collectionVariables.get('dd_customerId') + '/orders';",
+									"const header = [{ key: 'X-Admin-Key', value: pm.variables.get('adminApiKey') }];",
+									"let attempts = 0;",
+									"(function poll () {",
+									"    pm.sendRequest({ url: url, method: 'GET', header: header }, function (err, res) {",
+									"        const snapshot = !err && res.code === 200 ? res.json().customerSnapshot : null;",
+									"        if (!(snapshot && snapshot.email) && ++attempts < 20) setTimeout(poll, 500);",
+									"    });",
+									"})();"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Both orders stored, not deleted, visible through API', function () {",
+									"    const summary = pm.response.json().summary;",
+									"    pm.expect(summary.ordersInDatabase).to.eql(2);",
+									"    pm.expect(summary.softDeleted).to.eql(0);",
+									"    pm.expect(summary.visibleThroughApi).to.eql(2);",
+									"});",
+									"pm.test('Customer copy (snapshot) contains personal data', function () {",
+									"    const snapshot = pm.response.json().customerSnapshot;",
+									"    pm.expect(snapshot.email).to.eql(pm.collectionVariables.get('dd_email'));",
+									"    pm.expect(snapshot.isDeleted).to.be.false;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Admin-Key",
+								"value": "{{adminApiKey}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/admin/customers/{{dd_customerId}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"admin",
+								"customers",
+								"{{dd_customerId}}",
+								"orders"
+							]
+						},
+						"description": "Замовлення покупця та копія його контактів у БД Бізнес мікросервісу до видалення."
+					},
+					"response": []
+				},
+				{
+					"name": "DELETE personal data (User microservice)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Deletion confirmed', function () {",
+									"    pm.expect(pm.response.json().message).to.include('видалено');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{dd_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/customers/me",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"customers",
+								"me"
+							]
+						},
+						"description": "Видалення особистих даних покупця. User microservice видаляє дані повністю й публікує customer.deleted."
+					},
+					"response": []
+				},
+				{
+					"name": "AFTER — User DB: nothing left (hard delete)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Customer document physically removed', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.customer).to.be.null;",
+									"    pm.expect(json.summary.customerDocument).to.be.false;",
+									"});",
+									"pm.test('All refresh tokens removed', function () {",
+									"    pm.expect(pm.response.json().refreshTokens).to.eql(0);",
+									"});",
+									"pm.test('No outbox event keeps personal data', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.summary.eventsWithPersonalData).to.eql(0);",
+									"    json.outboxEvents.forEach(function (event) { pm.expect(event.personalData).to.be.empty; });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Admin-Key",
+								"value": "{{adminApiKey}}"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/admin/customers/{{dd_customerId}}",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"admin",
+								"customers",
+								"{{dd_customerId}}"
+							]
+						},
+						"description": "Hard delete: документа покупця, його сесій і особистих даних у подіях outbox у БД більше немає."
+					},
+					"response": []
+				},
+				{
+					"name": "AFTER — login with deleted account (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{userServiceUrl}}/auth/login",
+							"host": [
+								"{{userServiceUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{dd_email}}\",\n  \"password\": \"{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AFTER — Business DB: orders kept with isDeleted (soft delete)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Подія customer.deleted доходить через RabbitMQ асинхронно — чекаємо до ~10 с",
+									"const url = pm.variables.get('businessServiceUrl') + '/admin/customers/' + pm.collectionVariables.get('dd_customerId') + '/orders';",
+									"const header = [{ key: 'X-Admin-Key', value: pm.variables.get('adminApiKey') }];",
+									"let attempts = 0;",
+									"(function poll () {",
+									"    pm.sendRequest({ url: url, method: 'GET', header: header }, function (err, res) {",
+									"        const snapshot = !err && res.code === 200 ? res.json().customerSnapshot : null;",
+									"        if (!(snapshot && snapshot.isDeleted) && ++attempts < 20) setTimeout(poll, 500);",
+									"    });",
+									"})();"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Orders are NOT physically deleted', function () {",
+									"    pm.expect(pm.response.json().summary.ordersInDatabase).to.eql(2);",
+									"});",
+									"pm.test('Every order marked isDeleted=true with deletedAt', function () {",
+									"    const orders = pm.response.json().orders;",
+									"    pm.expect(pm.response.json().summary.softDeleted).to.eql(2);",
+									"    orders.forEach(function (order) {",
+									"        pm.expect(order.isDeleted).to.be.true;",
+									"        pm.expect(order.deletedAt).to.be.a('string');",
+									"    });",
+									"});",
+									"pm.test('Soft-deleted orders hidden from regular API queries', function () {",
+									"    pm.expect(pm.response.json().summary.visibleThroughApi).to.eql(0);",
+									"});",
+									"pm.test('Undelivered orders cancelled because the customer was deleted', function () {",
+									"    pm.response.json().orders.forEach(function (order) {",
+									"        pm.expect(order.status).to.eql('cancelled');",
+									"        pm.expect(order.lastStatusComment).to.eql('Покупець видалив обліковий запис');",
+									"    });",
+									"});",
+									"pm.test('Personal data erased from customer copy', function () {",
+									"    const snapshot = pm.response.json().customerSnapshot;",
+									"    pm.expect(snapshot.isDeleted).to.be.true;",
+									"    pm.expect([snapshot.email, snapshot.firstName, snapshot.lastName, snapshot.phone]).to.eql(['', '', '', '']);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Admin-Key",
+								"value": "{{adminApiKey}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/admin/customers/{{dd_customerId}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"admin",
+								"customers",
+								"{{dd_customerId}}",
+								"orders"
+							]
+						},
+						"description": "Soft delete: замовлення лишились у БД, позначені isDeleted/deletedAt і приховані від API."
+					},
+					"response": []
+				},
+				{
+					"name": "AFTER — stock returned for cancelled orders",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Stock is back to the value before the orders', function () {",
+									"    pm.expect(pm.response.json().product.stock).to.eql(Number(pm.collectionVariables.get('dd_productStock')));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{businessServiceUrl}}/products/{{dd_productId}}",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"products",
+								"{{dd_productId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AFTER — orders with still-valid JWT (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('Customer marked as deleted', function () {",
+									"    pm.expect(pm.response.json().message).to.include('видалено');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{dd_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{businessServiceUrl}}/orders",
+							"host": [
+								"{{businessServiceUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"description": "JWT ще не прострочений, але Бізнес мікросервіс знає, що покупця видалено, і не віддає його замовлення."
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [
@@ -2887,6 +3585,11 @@
 		{
 			"key": "newPassword",
 			"value": "NewSecret456",
+			"type": "string"
+		},
+		{
+			"key": "adminApiKey",
+			"value": "ShopAdminKey_2026",
 			"type": "string"
 		}
 	]

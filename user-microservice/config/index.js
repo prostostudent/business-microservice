@@ -19,6 +19,8 @@ module.exports = {
   host: env.HOST || '0.0.0.0',
   port: toInt(env.API_PORT, 8800),
   applicationUrl: env.APPLICATION_URL || 'http://localhost:4200',
+  // Ключ службових ендпоінтів /admin/* (заголовок X-Admin-Key); порожній — ендпоінти вимкнені
+  adminApiKey: env.ADMIN_API_KEY || '',
 
   db: {
     // Повний рядок підключення (опційно) має пріоритет над окремими параметрами

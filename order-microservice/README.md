@@ -24,6 +24,7 @@
 | GET | `/orders` | Bearer JWT | Замовлення покупця (`?status=&page=&limit=`) |
 | GET | `/orders/:id` | Bearer JWT | Деталі замовлення |
 | PATCH | `/orders/:id/cancel` | Bearer JWT | Скасування нового замовлення |
+| GET | `/admin/customers/:customerId/orders` | `X-Admin-Key` | Службовий звіт: замовлення покупця в БД разом із soft-deleted (демонстрація soft delete) |
 
 JWT видає Користувацький мікросервіс; тут він перевіряється тим самим `JWT_SECRET_KEY`.
 
@@ -108,7 +109,13 @@ Authorization: Bearer <JWT>
 Особисті дані в локальній копії покупця стираються, лишається позначка про видалення — запити з ще чинним JWT
 видаленого покупця отримують `401`.
 
-Переглянути позначені замовлення в БД:
+Службовий звіт `GET /admin/customers/:customerId/orders` (заголовок `X-Admin-Key` = `ADMIN_API_KEY`;
+через API Gateway недоступний) показує «сирий» стан: усі замовлення з `isDeleted`/`deletedAt`,
+`summary: { ordersInDatabase, softDeleted, visibleThroughApi }` і копію контактів покупця.
+Після видалення покупця: `ordersInDatabase: 2, softDeleted: 2, visibleThroughApi: 0`.
+Демонстрація в Postman — папка `Delete personal data (hard + soft delete)`.
+
+Переглянути позначені замовлення в БД напряму:
 
 ```bash
 docker compose exec app-database mongosh -u order_service -p OrderSvcPwd_2026 order_service \

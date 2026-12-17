@@ -3,6 +3,7 @@
 const bcrypt = require('bcryptjs')
 const Customer = require('../models/customer')
 const RefreshToken = require('../models/refresh-token')
+const OutboxEvent = require('../models/outbox-event')
 const tokenService = require('./token.service')
 const { hashPassword } = require('./auth.service')
 const messaging = require('../messaging')
@@ -73,6 +74,14 @@ async function deleteAccount (customerId) {
 
   await RefreshToken.deleteMany({ customerId: customer._id })
   await Customer.deleteOne({ _id: customer._id })
+
+  // Особисті дані є й у подіях outbox (customer.registered, customer.updated…): уже надіслані
+  // видаляємо, а в ще не надісланих лишаємо тільки id покупця
+  await OutboxEvent.deleteMany({ 'payload.data.customerId': customer.id, publishedAt: { $ne: null } })
+  await OutboxEvent.updateMany(
+    { 'payload.data.customerId': customer.id, publishedAt: null },
+    { $set: { 'payload.data': { customerId: customer.id } } }
+  )
 
   await messaging.publishEvent(EVENTS.CUSTOMER_DELETED, {
     customerId: customer.id,

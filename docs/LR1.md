@@ -15,7 +15,7 @@
 | реєстрація покупця | `POST /auth/register` — валідація email, пароля (≥ 8 символів, літера + цифра), імені, телефону, адреси; пароль зберігається як bcrypt-хеш |
 | вхід покупця у кабінет | `POST /auth/login` → `accessToken` (JWT, 15 хв) + `refreshToken` (7 днів); `POST /auth/refresh` — новий токен, коли час дії JWT вичерпано; `POST /auth/logout` |
 | зміна особистих даних | `GET/PUT /customers/me`, `PUT /customers/me/password` |
-| видалення особистих даних (повне) | `DELETE /customers/me` — hard delete документа покупця та його refresh-токенів; подія `customer.deleted` для Бізнес мікросервісу |
+| видалення особистих даних (повне) | `DELETE /customers/me` — hard delete документа покупця, його refresh-токенів та особистих даних у подіях outbox; подія `customer.deleted` для Бізнес мікросервісу; перевірка — службовий звіт `GET /admin/customers/:id` і папка Postman `Delete personal data` |
 | надсилання повідомлень до RabbitMQ | події `customer.registered`, `customer.updated`, `customer.logged_in`, `customer.deleted` (outbox + publisher confirms) |
 | зчитування повідомлень з RabbitMQ | черга `user-service.events`: `order.created`, `order.cancelled` (статистика покупок у профілі), `orders.soft_deleted` |
 

@@ -2,11 +2,13 @@
 
 const express = require('express')
 const authenticate = require('../middlewares/auth')
+const requireAdminKey = require('../middlewares/admin-key')
 const validate = require('../middlewares/validate')
 const rules = require('../validators')
 const indexController = require('../controllers')
 const productController = require('../controllers/product')
 const orderController = require('../controllers/order')
+const adminController = require('../controllers/admin')
 
 const router = express.Router()
 
@@ -22,5 +24,8 @@ router.post('/orders', authenticate, rules.createOrder, validate, orderControlle
 router.get('/orders', authenticate, rules.listOrders, validate, orderController.list)
 router.get('/orders/:id', authenticate, orderController.getById)
 router.patch('/orders/:id/cancel', authenticate, orderController.cancel)
+
+// Службовий звіт: замовлення покупця в БД разом із soft-deleted (заголовок X-Admin-Key; через API Gateway недоступний)
+router.get('/admin/customers/:customerId/orders', requireAdminKey, adminController.customerData)
 
 module.exports = router

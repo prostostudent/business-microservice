@@ -24,6 +24,16 @@
 | PUT | `/customers/me` | Bearer JWT | Зміна особистих даних |
 | PUT | `/customers/me/password` | Bearer JWT | Зміна пароля |
 | DELETE | `/customers/me` | Bearer JWT | Повне видалення даних покупця |
+| GET | `/admin/customers/:id` | `X-Admin-Key` | Службовий звіт: що зберігається про покупця в БД (демонстрація hard delete) |
+
+**Повне видалення (hard delete)** стирає документ покупця, усі його refresh-токени та особисті дані в подіях
+outbox: уже надіслані події покупця видаляються, у ще не надісланих лишається тільки його id. Потім публікується
+`customer.deleted` — Бізнес мікросервіс виконує soft delete замовлень.
+
+Службовий звіт `/admin/customers/:id` захищений ключем `ADMIN_API_KEY` (заголовок `X-Admin-Key`; порожній
+ключ вимикає звіт) і недоступний через API Gateway. Відповідь після видалення:
+`{ "customer": null, "refreshTokens": 0, "outboxEvents": [{ "routingKey": "customer.deleted", "personalData": [] }], ... }`.
+Демонстрація в Postman — папка `Delete personal data (hard + soft delete)`.
 
 Приклад реєстрації:
 

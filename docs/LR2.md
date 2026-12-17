@@ -18,7 +18,7 @@
 | перегляд замовлень в особистому кабінеті | `GET /orders`, `GET /orders/:id`; додатково `PATCH /orders/:id/cancel` |
 | (додатково) імітація постачальника | товар, що закінчився, поповнюється по 1 шт. через випадкові 30 с – 2 хв до початкового залишку; поле `restock` (час наступної поставки) у відповіді товару |
 | (додатково) імітація доставки | кожне замовлення отримує випадковий час доставки 30 с – 2 хв; фоновий процес змінює статус `new → processing → shipped → delivered`; поле `delivery` (орієнтовний час, `remainingSec`, розклад етапів) у кожній відповіді |
-| soft delete замовлень видаленого покупця | обробник події `customer.deleted`: `isDeleted: true`, `deletedAt`; плагін `plugins/soft-delete.js` приховує такі документи в усіх запитах |
+| soft delete замовлень видаленого покупця | обробник події `customer.deleted`: `isDeleted: true`, `deletedAt`; плагін `plugins/soft-delete.js` приховує такі документи в усіх запитах; перевірка — службовий звіт `GET /admin/customers/:id/orders` і папка Postman `Delete personal data` |
 | надсилання повідомлень до RabbitMQ | `order.created`, `order.cancelled`, `orders.soft_deleted` |
 | зчитування повідомлень з RabbitMQ | черга `order-service.events`: `customer.registered`, `customer.updated`, `customer.logged_in`, `customer.deleted` |
 
