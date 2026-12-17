@@ -8,10 +8,18 @@ Angular-застосунок онлайн-магазину. Усі запити 
 Потрібні Node.js ≥ 24 та запущені бекенд-сервіси (`scripts\start-all.cmd` у корені репозиторію).
 
 ```powershell
+.\scripts\start-web.cmd   # з кореня репозиторію: npm install (якщо потрібно) + ng serve → http://localhost:4200
+```
+
+Або вручну:
+
+```powershell
 cd web-ui
 npm.cmd install
 npm.cmd start      # ng serve --host 0.0.0.0  →  http://localhost:4200
 ```
+
+Dev-сервер працює у вікні консолі, доки його не зупинити `Ctrl+C`.
 
 Збірка: `npm run build` (результат у `dist/web-ui/browser`).
 

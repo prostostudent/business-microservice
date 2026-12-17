@@ -107,7 +107,7 @@ cd api-gateway; docker compose up -d --build; cd ..
 ## ЛР №4 — Web UI (Angular)
 
 ```powershell
-cd web-ui; npm.cmd install; npm.cmd start   # http://localhost:4200
+.\scripts\start-web.cmd   # http://localhost:4200 (або: cd web-ui; npm.cmd install; npm.cmd start)
 ```
 
 Сценарій у браузері (DevTools → Network відкрито — усі запити йдуть лише на `localhost:8080/api`):
@@ -134,6 +134,6 @@ cd web-ui; npm.cmd install; npm.cmd start   # http://localhost:4200
 ```powershell
 .\scripts\start-all.cmd                   # RabbitMQ → User → Business → Gateway
 npx newman run postman/MWP-Labs.postman_collection.json
-cd web-ui; npm.cmd start                   # окремий термінал
+.\scripts\start-web.cmd                   # Web UI, окремий термінал (не закривати)
 .\scripts\stop-all.cmd                    # зупинка; -Volumes — разом із даними
 ```

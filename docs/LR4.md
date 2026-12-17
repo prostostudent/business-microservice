@@ -50,10 +50,10 @@
 
 ```powershell
 .\scripts\start-all.cmd        # бекенд у Docker
-cd web-ui
-npm.cmd install
-npm.cmd start                  # ng serve --host 0.0.0.0 → http://localhost:4200
+.\scripts\start-web.cmd        # npm install (за потреби) + ng serve --host 0.0.0.0 → http://localhost:4200
 ```
+
+`start-web.cmd` — це `cd web-ui`, `npm.cmd install`, `npm.cmd start`; dev-сервер працює у вікні консолі до `Ctrl+C`.
 
 Необов'язкові сценарії докеризації (за шаблоном ЛР): `web-ui/Dockerfile` (збірка Angular → nginx),
 `web-ui/nginx.conf`, `web-ui/docker-compose.yml` (сервіс `angular-app`, контейнер `web-ui-app`, порти `4200:80`).

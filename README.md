@@ -37,7 +37,7 @@
 | `web-ui/` | ЛР №4 | Angular-застосунок: каталог, кошик, замовлення, особистий кабінет |
 | `postman/` | — | Колекція Postman `MWP-Labs` з тестами всіх методів API |
 | `docs/` | — | Звіти до лабораторних робіт |
-| `scripts/` | — | Запуск/зупинка всіх сервісів у Docker |
+| `scripts/` | — | Запуск/зупинка всіх сервісів у Docker, запуск Web UI (`start-web.cmd`) |
 
 Деталі — у `docs/LR1.md` … `docs/LR4.md` та README кожного сервісу.
 
@@ -47,10 +47,11 @@
 
 ```powershell
 .\scripts\start-all.cmd     # створює .env, мережу shop-network і запускає RabbitMQ, сервіси та шлюз
-cd web-ui
-npm.cmd install
-npm.cmd start               # http://localhost:4200
+.\scripts\start-web.cmd     # Web UI: http://localhost:4200 (перший запуск сам виконає npm install)
 ```
+
+`start-web.cmd` запускає Angular dev-сервер у поточному вікні консолі: не закривайте його, поки працюєте з UI
+(зупинка — `Ctrl+C`). Те саме вручну: `cd web-ui`, `npm.cmd install`, `npm.cmd start`.
 
 | Адреса | Що це |
 |---|---|
